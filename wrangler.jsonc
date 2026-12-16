@@ -1,0 +1,12 @@
+{
+  // Cloudflare Worker that serves the learning platform (platform/) as static assets.
+  // Docs: https://developers.cloudflare.com/workers/static-assets/
+  "name": "learn-anything",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // Vite build output of the platform site.
+    "directory": "./platform/dist",
+    // The site is an SPA (HashRouter), so unknown paths fall back to index.html.
+    "not_found_handling": "single-page-application"
+  }
+}
