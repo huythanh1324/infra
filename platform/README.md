@@ -6,6 +6,8 @@ users and collect feedback.
 - **6 tracks, 30 modules:** infrastructure foundations, cloud and platforms, operations and security, AI and ML
   foundations, modern AI (LLMs, RAG, agents), and AI infrastructure and MLOps.
 - **3 levels per module** (Beginner, Intermediate, Advanced), each with key ideas and a quiz.
+- **A 3D lab in every module:** an isometric scene where learners add components (servers, caches, GPUs,
+  guardrails...) and watch traffic flow, overload and recover, with live metrics against a goal.
 - **A game in every module**, built on five reusable game types: Build it, Fix it, Simulate it, Quick-fire and
   Command line.
 - **5 learning paths**, XP and ranks, and a progress page. Progress is stored in the browser (no accounts yet).
@@ -30,6 +32,7 @@ The site is a static Vite + React + TypeScript app using hash routing, so `dist/
 | `src/data/track1.ts` to `track6.ts` | All lesson content, quizzes and game definitions, one file per track |
 | `src/data/curriculum.ts` | Track list and learning paths |
 | `src/games/` | The five game engines; each module's game is data fed into one of them |
+| `src/labs/` | The 3D lab engine (three.js, loaded only on module pages) and one lab per module in `labs1.ts` to `labs6.ts` |
 | `src/pages/` | Home, track, module, paths and progress pages |
 | `src/progress.ts` | XP, ranks and progress saved in localStorage |
 
@@ -37,7 +40,7 @@ The site is a static Vite + React + TypeScript app using hash routing, so `dist/
 
 Edit the module in its track file. A new game is usually just a new data entry using an existing game type. Run
 `npm test` afterwards: it fails if a quiz answer is out of range, a path names a missing module, or a Simulate game
-has no winning setup.
+has no winning setup, and it searches every placement in each 3D lab to prove the goal can be reached.
 
 For richer, bespoke games later, the Game-Anything skills in `.claude/skills` can build standalone games for
 flagship modules.

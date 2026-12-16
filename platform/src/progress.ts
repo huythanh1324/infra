@@ -6,12 +6,13 @@ export interface Progress {
   lessons: Record<string, boolean>; // "2.3:beginner" -> lesson read
   quizzes: Record<string, number>; // "2.3:beginner" -> best score (0-2)
   games: Record<string, number>; // "2.3" -> best game score
+  labs: Record<string, boolean>; // "2.3" -> lab goal reached
   xp: number;
   level: LevelId;
 }
 
 const KEY = 'stackwise-progress-v1';
-const empty: Progress = { lessons: {}, quizzes: {}, games: {}, xp: 0, level: 'beginner' };
+const empty: Progress = { lessons: {}, quizzes: {}, games: {}, labs: {}, xp: 0, level: 'beginner' };
 
 function load(): Progress {
   try {
@@ -65,6 +66,10 @@ export const progress = {
     if (score <= prev) return;
     save({ ...state, games: { ...state.games, [moduleId]: score }, xp: state.xp + Math.round((Math.min(score, 160) - Math.min(prev, 160)) / 4) });
   },
+  recordLab(moduleId: string) {
+    if (state.labs[moduleId]) return;
+    save({ ...state, labs: { ...state.labs, [moduleId]: true }, xp: state.xp + 25 });
+  },
   reset() {
     save(empty);
   },
@@ -78,8 +83,8 @@ export function levelDone(p: Progress, moduleId: string, level: LevelId) {
 
 export function moduleProgress(p: Progress, moduleId: string) {
   const levels: LevelId[] = ['beginner', 'intermediate', 'advanced'];
-  const done = levels.filter((l) => levelDone(p, moduleId, l)).length + (p.games[moduleId] ? 1 : 0);
-  return done / 4; // three levels plus the game
+  const done = levels.filter((l) => levelDone(p, moduleId, l)).length + (p.games[moduleId] ? 1 : 0) + (p.labs[moduleId] ? 1 : 0);
+  return done / 5; // three levels, the game and the lab
 }
 
 export const RANKS = [
