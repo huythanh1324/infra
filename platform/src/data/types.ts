@@ -100,6 +100,13 @@ export interface Module {
   skills?: string[];
   levels: Record<LevelId, LevelLesson>;
   game: GameSpec;
+  /** Animated, narrated lessons (Papermorph books in /papermorph/site) that teach this topic. */
+  lessons?: BookLessonRef[];
+}
+
+export interface BookLessonRef {
+  book: string; // folder in papermorph/site, e.g. "inside-the-machine"
+  chapter: number;
 }
 
 export interface ExamInfo {

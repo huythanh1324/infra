@@ -1,0 +1,19 @@
+{
+ "engine": "kokoro",
+ "voice": "am_michael",
+ "rate": "-4%",
+ "beats": {
+  "intro": "Lesson five. [[sub]]How the operating system runs many programs at once, and how they talk to it.",
+  "proc": "A process is a running program. [[illusion]]Each one believes it has the processor and the memory all to itself. [[slices]]In fact, one core runs process A for a few milliseconds, [[switch]]then the kernel saves A's registers and loads B's. That is a context switch. [[fast]]Switching happens hundreds of times a second, so every program seems to run at the same time.",
+  "kernel": "Programs run in user mode, where they cannot touch hardware directly. [[syscall]]To read a file or send data, a program makes a system call. A special instruction traps into the kernel, which does the work in kernel mode and returns. [[kinds]]The same mechanism handles all exceptions. [[intr]]An interrupt comes from a device, like the timer or a network card. [[trap]]A trap is a deliberate request, a system call. [[fault]]A fault is an error the kernel might fix, like a page that must be loaded. [[abort]]An abort is an error it cannot recover from.",
+  "q1": "Quick check. Sort each event into its kind.",
+  "fork": "How does a shell start a program? [[forkc]]It calls fork, which copies the whole process. [[twice]]Fork returns twice: zero in the new child, and the child's process {{ID|I D}} in the parent. [[exec]]The child calls exec, which replaces its program with another, say {{ls|L S}}. [[wait]]The parent waits until the child exits, then collects its exit status. [[zombie]]A child that has exited but was never waited for stays in the process table as a zombie.",
+  "fds": "Every process starts with three open files. [[std]]Descriptor zero is standard input, one is standard output, two is standard error. [[open]]Opening another file returns the lowest free number, here three. [[redir]]For a redirect, the shell points descriptor one at a file before calling exec, so the program writes into the file without knowing it. [[all]]Sockets and pipes are descriptors too. In Unix, almost everything looks like a file.",
+  "signals": "Processes can also be interrupted by signals. [[ctrlc]]Pressing control C sends {{SIGINT|sig int}} to the foreground process. [[term]]{{SIGTERM|Sig term}} politely asks a process to stop, and a program can catch it to clean up. [[kill]]{{SIGKILL|Sig kill}} cannot be caught. The kernel just ends the process. [[docker]]Container platforms send {{SIGTERM|sig term}} first, wait a grace period, then send {{SIGKILL|sig kill}}.",
+  "q2": "Quick check. Where does fork return zero?",
+  "wrap": "To sum up. [[w1]]Context switches let one core share time between many processes. [[w2]]System calls, interrupts, faults and aborts all enter the kernel through exceptions. [[w3]]Fork copies a process, exec replaces its program, and wait collects it. [[w4]]File descriptors and signals are how processes do input, output and control. [[end]]Now try the lesson practice.",
+  "final1": "Lesson practice. Count the processes.",
+  "final2": "One more. A container ignores shutdown.",
+  "finish": "Well done. That is the end of lesson five."
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "engine": "kokoro",
+ "voice": "am_michael",
+ "rate": "-4%",
+ "beats": {
+  "intro": "Lesson seven. [[sub]]How programs on different machines talk, and how one server handles many clients.",
+  "model": "Almost every network application follows the client server model. [[req]]A client sends a request. [[work]]The server does the work, [[resp]]and sends a response back. [[addr]]Each machine has an {{IP|I P}} address, and each program on it listens on a port. [[pair]]A connection is named by four numbers: the client's address and port, and the server's address and port.",
+  "dns": "People use names, not numbers. [[ask]]Before connecting, the client asks the domain name system for the address behind a name. [[answer]]The answer is an {{IP|I P}} address, sent in network byte order. [[connect]]Only then can it connect.",
+  "calls": "Here are the calls a program makes. [[server]]The server creates a socket, binds it to a port, and marks it as listening. [[accept]]Then it calls accept, and waits. [[client]]The client creates a socket and calls connect. [[shake]]The kernels complete the handshake, and accept returns a new descriptor for this connection. [[rw]]Now both sides just read and write, as if the connection were a file.",
+  "q1": "Quick check. Which call waits for a new client?",
+  "http": "A web server is this loop, plus a protocol. [[get]]The browser sends a request line, like {{GET /index.html|get slash index dot H T M L}}, followed by headers. [[reply]]The server sends back a status line, headers, a blank line, and the content. [[static]]Static content is read from a file. [[dynamic]]Dynamic content is produced by running code for each request.",
+  "conc": "A server that handles one client at a time makes everyone else wait. [[iter]]So real servers are concurrent. [[procs]]One way is a new process for each connection. [[threads]]Another is a thread for each connection, sharing one memory. [[events]]A third is one event loop that watches many descriptors at once, the design behind {{NGINX|engine X}} and Node. [[race]]Shared memory brings a danger. Two threads add one to the same counter. [[loads]]Each loads five, each adds one, each stores six. [[lost]]One update is lost. [[mutex]]A lock lets only one thread run that step at a time.",
+  "q2": "Quick check. What value does the counter end with?",
+  "wrap": "To sum up. [[w1]]Clients send requests; servers send responses; a connection is two addresses and two ports. [[w2]]The server listens and accepts; the client connects; then both read and write descriptors. [[w3]]{{HTTP|H T T P}} is text over that connection. [[w4]]Concurrent servers use processes, threads or events, and shared data needs locks. [[end]]Now try the lesson practice.",
+  "final1": "Lesson practice. Match each server design.",
+  "final2": "One more. A connection fails.",
+  "finish": "Well done. That is the end of lesson seven, and of this book."
+ }
+}

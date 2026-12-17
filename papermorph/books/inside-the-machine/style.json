@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "tier": 1,
+  "book": { "title": "Inside the Machine", "slug": "inside-the-machine", "language": "en",
+    "readers": "learners on the Learn Anything platform, Track 1 (Infrastructure foundations), beginner to intermediate",
+    "source": "Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective, 3rd ed. (Pearson, 2016); PDF kept private, never committed",
+    "use": "open web (public platform site). Only the book's concepts are used: every explanation, example, drawing and question is original, and the book is credited on each title card and on the platform.",
+    "pilot": "ch01" },
+  "words": [
+    "Thanh (2026-12-17): \"use skill papermorph to turn Computer Systems A Programmer's Perspective(3rd) book into an interactive content, update the Track 1 — Infrastructure foundations with it\"",
+    "Agent's own choices while Thanh was away (no intake conversation): tier 1 diagrams on the engine's dark board, a monospace number font to match the platform's developer look, seven short lessons (one per idea cluster) instead of one per book chapter, mapped onto Track 1's five modules."
+  ],
+  "look": {
+    "palette": { "board": "engine default #1d2b27", "ink": "engine default" },
+    "meaning": { "cpu / registers / instructions": "#f3c95c", "memory / addresses": "#86c9e8", "disk / files / libraries": "#e8a0c8",
+      "kernel / system calls": "#bba8ee", "network / sockets": "#8fd6b0", "processes / user code": "#f4a48c" },
+    "fonts": { "text": "engine UI", "math": "JetBrains Mono, monospace (lib/book.css --math-font)" },
+    "notation": "hex as 0x1F; binary without prefix in bit rows; units with a space (100 ns); IP examples from documentation ranges (198.51.100.0/24, 203.0.113.0/24)"
+  },
+  "voice": { "engine": "kokoro", "voice": "am_michael", "rate": "-4%",
+    "note": "Edge TTS and Hugging Face are blocked in the build container, so tools/inside-the-machine/tts_local.py voices with kokoro-onnx (model from its GitHub release). Every action waits on a [[mark]], so re-voicing with tts.py and Edge later needs no page changes." },
+  "pacing": { "minutes": [4, 6], "checks": "two quick checks inside each lesson, two practice sets at the end" },
+  "engine": { "source": "DozenTwelve/Papermorph", "ref": "engine-v2.16" },
+  "models": { "all steps": "the thread's own model (no subagents)" },
+  "components": [{ "name": "box, arr, bitRow, memCol, code, takeaways, titleCard, credit", "file": "site/inside-the-machine/lib/machine.js" }],
+  "images": { "sources": ["drawn in code"] },
+  "approved": []
+}

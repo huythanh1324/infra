@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sockets and servers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/machine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 7, title: 'Sockets and servers', minutes: 4, language: 'en' };
+
+const BEATS = [
+  ['intro', 'Sockets and servers', (m, D) => {
+    titleCard(m, D, 'Inside the Machine · Lesson 7', 'Sockets and servers', 'how programs on different machines talk, and how one server serves many');
+    credit(scene, .6, D);
+  }],
+  ['model', 'Client and server', (m) => {
+    const p = panel(0);
+    const c = box(p, 330, 380, 320, 150, 'client', HUE.proc, { size: 36, sub: 'browser, curl, app', s: .8 });
+    const s = box(p, 1270, 380, 320, 150, 'server', HUE.net, { size: 36, sub: 'web server, API', s: .8 });
+    pop(c, .2); pop(s, .4);
+    const r1 = arr(p, 500, 340, 1100, 340, HUE.proc); drawArr(r1, m('req'), .7);
+    say(p, 'request', 800, 320, m('req') + .3, { size: 28, fill: HUE.proc, weight: 600 });
+    pulse(s, m('work'), 1.08);
+    const r2 = arr(p, 1100, 420, 500, 420, HUE.net); drawArr(r2, m('resp'), .7);
+    say(p, 'response', 800, 470, m('resp') + .3, { size: 28, fill: HUE.net, weight: 600 });
+    say(p, 'IP 203.0.113.7 \u00b7 port 51234', 330, 520, m('addr'), { size: 24, fill: COL.dim, mono: true });
+    say(p, 'IP 198.51.100.5 \u00b7 port 443', 1270, 520, m('addr') + .6, { size: 24, fill: COL.dim, mono: true });
+    say(p, 'a connection = (203.0.113.7:51234, 198.51.100.5:443)', 800, 680, m('pair'), { size: 32, fill: COL.task, mono: true, weight: 600 });
+  }],
+  ['dns', 'Names to addresses', (m) => {
+    const p = panel(0);
+    const c = box(p, 330, 420, 280, 120, 'client', HUE.proc, { size: 34, s: .8 }); pop(c, .2);
+    const d = box(p, 800, 220, 300, 110, 'DNS resolver', HUE.os, { size: 30, s: .8 }); pop(d, m('ask'));
+    const s = box(p, 1270, 420, 280, 120, 'server', HUE.net, { size: 34, s: .8 }); pop(s, .3);
+    const a1 = arr(p, 420, 360, 660, 250, HUE.os); drawArr(a1, m('ask') + .2, .5);
+    say(p, 'shop.example.com?', 400, 250, m('ask') + .4, { size: 24, fill: COL.chalk, mono: true, anchor: 'end' });
+    const a2 = arr(p, 700, 285, 470, 390, COL.good); drawArr(a2, m('answer'), .5);
+    say(p, '198.51.100.5', 640, 380, m('answer') + .3, { size: 26, fill: COL.good, mono: true, anchor: 'start' });
+    const a3 = arr(p, 475, 450, 1125, 450, HUE.net); drawArr(a3, m('connect'), .7);
+    say(p, 'connect', 800, 490, m('connect') + .3, { size: 26, fill: HUE.net, weight: 600 });
+  }],
+  ['calls', 'The socket calls', (m) => {
+    const p = panel(0);
+    say(p, 'server', 1150, 170, .2, { size: 30, fill: HUE.net, weight: 700 });
+    say(p, 'client', 450, 170, .2, { size: 30, fill: HUE.proc, weight: 700 });
+    const srv = [['socket()', 0], ['bind(port 443)', .5], ['listen()', 1]];
+    srv.forEach(([s, d], i) => say(p, s, 1150, 240 + i * 60, m('server') + d, { size: 30, mono: true }));
+    const acc = say(p, 'accept()  \u2026 waiting', 1150, 430, m('accept'), { size: 30, mono: true, fill: COL.task, weight: 700 });
+    say(p, 'socket()', 450, 380, m('client'), { size: 30, mono: true });
+    say(p, 'connect(198.51.100.5:443)', 450, 440, m('client') + .6, { size: 30, mono: true, fill: COL.task, weight: 700 });
+    [['SYN', 480, 1], ['SYN-ACK', 530, -1], ['ACK', 580, 1]].forEach(([s, y, dir], i) => {
+      const A = dir > 0 ? arr(p, 700, y, 900, y, COL.dim) : arr(p, 900, y, 700, y, COL.dim);
+      drawArr(A, m('shake') + i * .5, .4);
+      say(p, s, 800, y - 8, m('shake') + i * .5, { size: 18, fill: COL.dim, mono: true });
+    });
+    hide(acc, m('shake') + 1.8, .2);
+    say(p, 'accept() \u2192 fd 4', 1150, 430, m('shake') + 2, { size: 30, mono: true, fill: COL.good, weight: 700 });
+    say(p, 'connect() \u2192 fd 3', 450, 500, m('shake') + 2, { size: 26, mono: true, fill: COL.good });
+    const rw = G(p, { o: 0 });
+    path(rw, 'M520 690H1080', { stroke: HUE.net, 'stroke-width': 5 });
+    T(rw, 'write(3, \u2026)  \u21c4  read(4, \u2026)', { x: 800, y: 670, size: 28, anchor: 'middle', font: MONO });
+    T(rw, 'a connection behaves like a file', { x: 800, y: 740, size: 26, anchor: 'middle', fill: COL.dim });
+    show(rw, m('rw'));
+  }],
+  ['q1', 'Quick check', () => {
+    const p = panel(0);
+    ['socket()', 'bind(port 443)', 'listen()', 'accept()'].forEach((s, i) => code(p, s, 800, 200 + i * 70, { size: 34, anchor: 'middle', o: 1 }));
+  }, { ask: done => quiz(WIDE(), [{
+    id: 'c-accept', prompt: ['Which call blocks, waiting for a new client to connect?'],
+    build: choice([['socket()'], ['bind()'], ['listen()'], ['accept()']], 3,
+      'Right. accept() sleeps until a connection arrives, then returns a new descriptor just for it.',
+      ['socket() only creates the endpoint.', 'bind() attaches it to an address and port.', 'listen() marks it as accepting connections, and returns at once.']),
+  }], done) }],
+  ['http', 'HTTP on top', (m) => {
+    const p = panel(0);
+    const rq = G(p, { o: 0 });
+    mk('rect', { x: 120, y: 170, width: 640, height: 250, rx: 14, fill: HUE.proc + '14', stroke: HUE.proc + 'aa' }, rq);
+    ['GET /index.html HTTP/1.1', 'Host: shop.example.com', 'Accept: text/html', ''].forEach((l, i) => T(rq, l, { x: 150, y: 230 + i * 50, size: 26, font: MONO, fill: i ? COL.dim : COL.chalk }));
+    T(rq, 'request', { x: 150, y: 160, size: 22, fill: HUE.proc });
+    show(rq, m('get'));
+    const rs = G(p, { o: 0 });
+    mk('rect', { x: 840, y: 170, width: 640, height: 330, rx: 14, fill: HUE.net + '14', stroke: HUE.net + 'aa' }, rs);
+    ['HTTP/1.1 200 OK', 'Content-Type: text/html', 'Content-Length: 1532', '', '<html> \u2026'].forEach((l, i) => T(rs, l, { x: 870, y: 230 + i * 50, size: 26, font: MONO, fill: i ? COL.dim : COL.good }));
+    T(rs, 'response', { x: 870, y: 160, size: 22, fill: HUE.net });
+    show(rs, m('reply'));
+    const st = box(p, 560, 660, 480, 110, 'static', HUE.disk, { size: 30, sub: 'read a file and send it', s: .8 }); pop(st, m('static'));
+    const dy = box(p, 1100, 660, 480, 110, 'dynamic', HUE.cpu, { size: 30, sub: 'run code for each request', s: .8 }); pop(dy, m('dynamic'));
+  }],
+  ['conc', 'Concurrency', (m) => {
+    const p = panel(0);
+    const designs = [['one at a time', 'iter', COL.bad], ['process per connection', 'procs', HUE.proc], ['thread per connection', 'threads', HUE.cpu], ['event loop (epoll)', 'events', HUE.net]];
+    designs.forEach(([s, mark, c], i) => { const b = box(p, 230 + i * 380, 210, 340, 90, s, c, { size: 24, s: .8 }); pop(b, m(mark)); });
+    const t = G(p, { o: 0 });
+    T(t, 'thread 1', { x: 560, y: 380, size: 26, anchor: 'middle', fill: HUE.cpu, weight: 700 });
+    T(t, 'thread 2', { x: 1040, y: 380, size: 26, anchor: 'middle', fill: HUE.proc, weight: 700 });
+    show(t, m('race'));
+    const steps = [['load 5', 0], ['load 5', 1], ['add \u2192 6', 0], ['add \u2192 6', 1], ['store 6', 0], ['store 6', 1]];
+    steps.forEach(([s, w], i) => say(p, s, w ? 1040 : 560, 430 + i * 48, m('loads') + i * .45, { size: 28, mono: true }));
+    say(p, 'counter = 6, not 7: one update lost', 800, 735, m('lost'), { size: 32, fill: COL.bad, weight: 700 });
+    say(p, 'lock(m); counter++; unlock(m);', 800, 790, m('mutex'), { size: 30, fill: COL.good, mono: true, weight: 600 });
+  }],
+  ['q2', 'Quick check', () => {
+    const p = panel(0);
+    say(p, 'counter starts at 5', 800, 230, 0, { size: 34 });
+    say(p, 'two threads each run: lock(m); counter++; unlock(m);', 800, 310, 0, { size: 30, mono: true, fill: COL.good });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-lock', prompt: ['With the lock, what is the counter after both threads finish?'],
+    build: blanks([{ parts: ['counter = ', { box: '7' }], why: 'The lock makes the load, add and store happen as one step per thread: 5 \u2192 6 \u2192 7.', hint: 'With the lock, the threads take turns: each adds one.' }]),
+  }], done) }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    takeaways(p, m, [['A connection = two IP addresses and two ports.', 'w1'], ['Server: listen, accept. Client: connect. Then read/write.', 'w2'],
+      ['HTTP is text over that connection.', 'w3'], ['Concurrent servers need locks around shared data.', 'w4']]);
+  }],
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-designs', prompt: ['Match each description to a server design.'],
+    build: grid([
+      { parts: ['a crash in one handler cannot corrupt the others\u2019 memory'], ans: ['p'], why: 'Separate processes have separate address spaces (lesson 6).' },
+      { parts: ['handlers share memory, so shared data needs locks'], ans: ['t'], why: 'Threads of one process share its memory.' },
+      { parts: ['one thread serves thousands of mostly idle connections'], ans: ['e'], why: 'An event loop waits on many descriptors at once (epoll).' },
+      { parts: ['one slow client makes everyone wait'], ans: ['i'], why: 'An iterative server handles one connection at a time.' },
+    ], [['i', 'iterative'], ['p', 'processes'], ['t', 'threads'], ['e', 'event loop']], { multi: false, text: true }),
+  }], done, 'Lesson practice · set 1 of 2') }],
+  ['final2', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-refused', prompt: ['A client\u2019s connect() to 198.51.100.5:8080 fails at once with "Connection refused". What is the most likely cause?'],
+    build: choice([['DNS returned the wrong name'], ['the server\u2019s disk is full'], ['no program is listening on port 8080 on that machine'], ['the client forgot to call accept()']], 2,
+      'Right. The machine answered, but its kernel found no socket listening on that port, so it refused the handshake.',
+      ['The client connected by IP address, so DNS played no part.',
+        'A full disk does not stop the kernel accepting connections.',
+        null,
+        'Only servers call accept(); clients call connect().']),
+  }], done, 'Lesson practice · set 2 of 2') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

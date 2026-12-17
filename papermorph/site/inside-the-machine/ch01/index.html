@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From source code to a running program</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/machine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 1, title: 'From source code to a running program', minutes: 4, language: 'en', next: '../ch02/' };
+
+/* ---------- the build pipeline, drawn once and reused by the quick check ---------- */
+const FILES = [
+  ['greet.c', 'C source', 'printf("hi\\n");', HUE.proc],
+  ['greet.i', 'expanded source', 'int printf(...);', HUE.proc],
+  ['greet.s', 'assembly', 'call printf', HUE.cpu],
+  ['greet.o', 'object file', 'e8 00 00 00 00', HUE.cpu],
+  ['greet', 'executable', 'ready to run', COL.good],
+];
+const FX_ = [150, 450, 750, 1050, 1420];
+const STAGES = [['preprocessor', 300], ['compiler', 600], ['assembler', 900], ['linker', 1235]];
+function drawPipe(p, m, instant) {
+  const at = k => instant ? 0 : m(k);
+  const marks = ['pre', 'cc', 'as', 'ld', 'exe'];
+  const out = { files: [], arrows: [] };
+  FILES.forEach(([name, kind, sample, colr], i) => {
+    const g = box(p, FX_[i], 330, 190, 92, name, colr, { size: 30, mono: true, sub: null, s: .6 });
+    T(g, kind, { x: 0, y: 80, size: 22, fill: COL.dim, anchor: 'middle' });
+    code(g, sample, 0, 125, { size: 19, fill: COL.faint, anchor: 'middle', o: 1 });
+    const t = i === 0 ? (instant ? 0 : .3) : at(marks[i - 1]) + (i === 4 ? 0 : .7);
+    pop(g, i === 4 ? at('exe') : t);
+    out.files.push(g);
+  });
+  STAGES.forEach(([label, x], i) => {
+    const x1 = FX_[i] + 100, x2 = (i === 3 ? FX_[4] : FX_[i + 1]) - 100;
+    const A = arr(p, x1, 330, x2, 330, HUE.os);
+    const L = say(p, label, x, 280, null, { size: 24, fill: HUE.os, weight: 600 });
+    drawArr(A, at(marks[i]), .6); show(L, at(marks[i]));
+    out.arrows.push(A);
+  });
+  // the library joins at the linker
+  const lib = box(p, 1235, 560, 230, 80, 'libc: printf', HUE.disk, { size: 24, mono: true });
+  const A = arr(p, 1235, 516, 1235, 350, HUE.disk);
+  show(lib, at('ld') + .4); drawArr(A, at('ld') + .8, .5);
+  out.lib = lib;
+  return out;
+}
+
+/* ---------- beats ---------- */
+const BEATS = [
+  ['intro', 'From source to process', (m, D) => {
+    titleCard(m, D, 'Inside the Machine · Lesson 1', 'From source code to a running program', 'how the text you type becomes something a processor can run');
+    credit(scene, .6, D);
+  }],
+  ['bits', 'Bits plus context', (m) => {
+    const p = panel(0);
+    const row = bitRow(p, '01000001', 504, 150, { o: 0 });
+    show(row.g, .2);
+    const brace = G(p, { o: 0 });
+    path(brace, 'M504 258q0 22 22 22h256q22 0 22 22q0-22 22-22h256q22 0 22-22', { stroke: COL.dim, 'stroke-width': 3 });
+    T(brace, '8 bits = 1 byte', { x: 800, y: 345, size: 30, fill: COL.dim, anchor: 'middle', weight: 600 });
+    show(brace, m('byte'));
+    const q = say(p, 'what does it mean?', 800, 420, m('ctx'), { size: 30, fill: COL.task, weight: 600 });
+    hide(q, m('asA') - .1, .3);
+    const reads = [
+      ['read as text', "'A'", HUE.proc, 'asA', 340],
+      ['read as a number', '65', HUE.mem, 'as65', 800],
+      ['read as an instruction', 'part of an opcode', HUE.cpu, 'asOp', 1260],
+    ];
+    reads.forEach(([how, val, colr, mark, x]) => {
+      const g = box(p, x, 560, 380, 150, val, colr, { size: val.length > 6 ? 32 : 56, mono: true, s: .7 });
+      T(g, how, { x: 0, y: 108, size: 24, fill: COL.dim, anchor: 'middle' });
+      pop(g, m(mark));
+      const A = arr(p, 800, 420, x, 470, colr, { w: 2.5 });
+      drawArr(A, m(mark) - .1, .4);
+    });
+    say(p, 'same bits · the context decides', 800, 790, m('rule'), { size: 36, fill: COL.task, weight: 700 });
+  }],
+  ['pipe', 'The build pipeline', (m) => {
+    const p = panel(0);
+    header(p, 'building greet.c', .2, 800, 150).setAttribute('text-anchor', 'middle');
+    drawPipe(p, m, false);
+  }],
+  ['q1', 'Quick check', () => { const p = panel(0); drawPipe(p, null, true); }, { ask: done => quiz(WIDE(640), [{
+    id: 'c-linker', prompt: ['Which stage brought the library\u2019s ', $m('printf'), ' code into the program?'],
+    build: choice([['the preprocessor'], ['the compiler'], ['the assembler'], ['the linker']], 3,
+      'Right. The linker joins your object file with the library code that defines printf.',
+      ['The preprocessor only pastes in header text: declarations, not the library\u2019s code.',
+        'The compiler translates your C into assembly; it only knows printf\u2019s declaration.',
+        'The assembler turns assembly into machine code, still with a hole where printf goes.']),
+  }], done) }],
+  ['link', 'Symbols and linking', (m) => {
+    const p = panel(0);
+    const left = box(p, 420, 330, 420, 260, '', HUE.cpu, { s: .8 });
+    T(left, 'greet.o', { x: 0, y: -90, size: 32, anchor: 'middle', weight: 700, font: MONO });
+    pop(left, .2);
+    const right = box(p, 1180, 330, 420, 260, '', HUE.disk, { s: .8 });
+    T(right, 'libc (library)', { x: 0, y: -90, size: 32, anchor: 'middle', weight: 700, font: MONO });
+    pop(right, .5);
+    const rowsL = [['defines', 'main', COL.good, -20, 'sym'], ['uses', 'printf', COL.bad, 50, 'need']];
+    rowsL.forEach(([k, v, c, dy, mk_]) => {
+      const g = G(left, { o: 0 });
+      T(g, k, { x: -170, y: dy, size: 26, fill: COL.dim });
+      code(g, v, 20, dy, { size: 30, fill: c, o: 1 });
+      show(g, m(mk_));
+    });
+    const gR = G(right, { o: 0 });
+    T(gR, 'defines', { x: -170, y: 15, size: 26, fill: COL.dim });
+    code(gR, 'printf, puts, \u2026', 0, 15, { size: 30, fill: COL.good, o: 1 });
+    show(gR, m('lib'));
+    const A = arr(p, 560, 380, 962, 345, COL.task, { w: 4 });
+    drawArr(A, m('res'), .7);
+    say(p, 'every use \u2192 exactly one definition', 800, 520, m('res') + .4, { size: 30, fill: COL.task, weight: 600 });
+    const dyn = G(p, { o: 0 });
+    T(dyn, 'dynamic linking: the match is finished when the program starts', { x: 800, y: 620, size: 28, anchor: 'middle', fill: HUE.os });
+    code(dyn, 'ld.so loads libc.so.6 into memory', 800, 665, { size: 24, fill: COL.dim, anchor: 'middle', o: 1 });
+    show(dyn, m('dyn'));
+    const err = code(p, "error: undefined reference to `compute_tax'", 800, 770, { size: 30, fill: COL.bad, anchor: 'middle', weight: 600 });
+    show(err, m('err'));
+  }],
+  ['run', 'Loading and running', (m) => {
+    const p = panel(0);
+    const shell = code(p, '$ ./greet', 140, 170, { size: 34, fill: COL.good, weight: 600 });
+    show(shell, .2);
+    const disk = box(p, 300, 620, 280, 130, 'disk', HUE.disk, { size: 34, sub: 'greet (file)', s: .8 });
+    const mem = box(p, 800, 620, 300, 130, 'main memory', HUE.mem, { size: 32, sub: 'code + data', s: .8 });
+    const cpu = box(p, 800, 300, 280, 130, 'processor', HUE.cpu, { size: 34, sub: 'fetch · run', s: .8 });
+    const disp = box(p, 1320, 300, 260, 130, 'display', COL.chalk, { size: 34, s: .8 });
+    pop(disk, .3); pop(mem, .45); pop(cpu, .6); pop(disp, .75);
+    const a1 = arr(p, 450, 620, 640, 620, HUE.disk), a2 = arr(p, 800, 550, 800, 372, HUE.mem), a3 = arr(p, 945, 300, 1185, 300, HUE.cpu);
+    drawArr(a1, m('load'), .5); drawArr(a2, m('fetch'), .5); drawArr(a3, m('out'), .5);
+    const blob = token(p, HUE.disk, 16);
+    put(blob, { x: 300, y: 620 }); show(blob, m('load'), .2); tw(blob, { x: 800 }, m('load') + .3, 1.1); hide(blob, m('load') + 1.4, .3);
+    for (let k = 0; k < 4; k++) {
+      const t = token(p, HUE.cpu, 10);
+      put(t, { x: 800, y: 560 }); show(t, m('fetch') + .6 + k * .5, .1); tw(t, { y: 380 }, m('fetch') + .6 + k * .5, .45, lin); hide(t, m('fetch') + 1 + k * .5, .1);
+    }
+    const hi = code(p, 'hi', 1320, 430, { size: 38, fill: COL.good, anchor: 'middle', weight: 700 });
+    const ht = code(p, '"hi"', 1000, 280, { size: 26, fill: COL.good, anchor: 'middle' });
+    show(ht, m('out'), .2); tw(ht, { x: 1200 }, m('out'), .8); hide(ht, m('out') + .8, .2);
+    show(hi, m('out') + .8);
+    const slow = G(p, { o: 0 });
+    T(slow, 'copying data costs far more than the work', { x: 800, y: 800, size: 30, anchor: 'middle', fill: COL.task, weight: 600 });
+    show(slow, m('slow'));
+    [a1, a2, a3].forEach(A => tw(A.line, { 'a_stroke-width': 8 }, m('slow') + .2, .5));
+  }],
+  ['q2', 'Quick check', () => {
+    const p = panel(0);
+    code(p, '$ gcc main.c tax.c -o payroll', 160, 220, { size: 34, fill: COL.good, o: 1 });
+    code(p, "/usr/bin/ld: main.o: in function `main':", 160, 300, { size: 28, fill: COL.dim, o: 1 });
+    code(p, "main.c:(.text+0x1f): undefined reference to `compute_tax'", 160, 350, { size: 28, fill: COL.bad, o: 1 });
+    code(p, 'collect2: error: ld returned 1 exit status', 160, 400, { size: 28, fill: COL.dim, o: 1 });
+  }, { ask: done => quiz(WIDE(), [{
+    id: 'c-undef', prompt: ['The build stops with this message. Which stage reported it?'],
+    build: choice([['the compiler'], ['the loader'], ['the linker'], ['the processor']], 2,
+      'Yes: "ld" is the linker. main.o uses compute_tax, and no object file or library defines it.',
+      ['The compiler finished: it produced main.o. The complaint is about matching names across files.',
+        'The loader runs when you start a finished program. This program was never written.',
+        null,
+        'Nothing ran yet: the build failed before an executable existed.']),
+  }], done) }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    takeaways(p, m, [['Bits only mean something in context.', 'w1'], ['A build: preprocess \u2192 compile \u2192 assemble \u2192 link.', 'w2'],
+      ['The linker matches each use of a name to one definition.', 'w3'], ['Running = copy from disk to memory, then fetch instructions.', 'w4']]);
+  }],
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-files', prompt: ['Match each file to what it contains.'],
+    build: grid([
+      { parts: ['greet.c'], ans: ['src'], why: 'The .c file is the C source you write.' },
+      { parts: ['greet.s'], ans: ['asm'], why: 'The .s file is assembly text from the compiler.' },
+      { parts: ['greet.o'], ans: ['obj'], why: 'The .o file is machine code with unresolved names, made by the assembler.' },
+      { parts: ['greet'], ans: ['exe'], why: 'The linker\u2019s output is the runnable executable.' },
+    ], [['src', 'C source text'], ['asm', 'assembly text'], ['obj', 'object code (not yet linked)'], ['exe', 'runnable program']], { multi: false, text: true }),
+  }], done, 'Lesson practice · set 1 of 2') }],
+  ['final2', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-shared', prompt: ['A program runs on your laptop. On a fresh server it stops at start-up with: ', $m('error while loading shared libraries: libssl.so.3: cannot open shared object file'), '. What is wrong?'],
+    build: choice([['the compiler produced bad machine code'], ['a shared library it was dynamically linked against is missing'], ['the server\u2019s processor cannot read bytes'], ['the preprocessor skipped a header']], 1,
+      'Right. Dynamic linking finishes at start-up, so the library must exist on the machine that runs the program. Install it, or ship it in the container image.',
+      ['The program never got to run its own code: the error comes before main.', null,
+        'Every processor reads bytes. The message names a missing file.', 'Headers matter at build time, and the build succeeded.']),
+  }], done, 'Lesson practice · set 2 of 2') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

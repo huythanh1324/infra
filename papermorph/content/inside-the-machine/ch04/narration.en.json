@@ -1,0 +1,18 @@
+{
+ "engine": "kokoro",
+ "voice": "am_michael",
+ "rate": "-4%",
+ "beats": {
+  "intro": "Lesson four. [[sub]]Why where your data lives matters more than how fast your processor is.",
+  "ladder": "Storage comes in layers, from small and fast to large and slow. [[reg]]Registers answer in a fraction of a nanosecond. [[l1]]The level one cache takes about one nanosecond. [[dram]]Main memory takes about a hundred. [[ssd]]A solid state drive, about a hundred microseconds. [[hdd]]A spinning disk, about ten milliseconds. [[scale]]Stretch time so that one nanosecond becomes one second. Then main memory takes about a minute and a half, an {{SSD|S S D}} a full day, and a disk four months.",
+  "cache": "Each layer acts as a cache for the slower one below it. [[ask]]The processor asks for one value. [[miss]]If the level one cache does not have it, that is a miss, and the request goes down a level. [[line]]When the data is found, a whole block of neighbouring bytes, a cache line of sixty-four bytes, is copied up. [[hit]]The next request for a nearby value is a hit, served at once.",
+  "q1": "Quick check. Why copy sixty-four bytes when only eight were asked for?",
+  "locality": "Programs that reuse data, or walk through it in order, have good locality. [[grid]]Here is a table of numbers, stored in memory row by row. [[rows]]Walk it row by row, and each cache line serves eight values in a row: one miss, then seven hits. [[cols]]Walk it column by column, and every step jumps to a different line. With a large table, nearly every access misses. [[same]]Same work, same answer. The column walk can be many times slower.",
+  "infra": "The same idea runs whole data centres. [[cdn]]A content delivery network keeps copies of pages near the users. [[redis]]An in-memory cache like Redis sits in front of a slower database. [[pagecache]]The operating system keeps recently read file blocks in memory. [[rule]]Keep the data that is used often close to the place that uses it.",
+  "q2": "Quick check. Work out the average access time.",
+  "wrap": "To sum up. [[w1]]Storage is a hierarchy: each level is smaller, faster and closer than the one below. [[w2]]Each level caches the next, and moves whole lines at a time. [[w3]]Code with good locality gets mostly hits. [[w4]]Average access time is the hit time plus the miss rate times the miss penalty. [[end]]Now try the lesson practice.",
+  "final1": "Lesson practice. Sort these from fastest to slowest.",
+  "final2": "One more. A service is slow under load.",
+  "finish": "Well done. That is the end of lesson four."
+ }
+}

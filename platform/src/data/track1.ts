@@ -6,6 +6,8 @@ export const track1: Track = {
   title: 'Infrastructure foundations',
   tagline: 'How computers, networks and code are run and shared.',
   color: '#2f7de1',
+  // Animated lessons per module: Papermorph book "Inside the Machine" (papermorph/site/inside-the-machine), whose concepts
+  // come from Bryant & O'Hallaron, Computer Systems: A Programmer's Perspective (3rd ed.); its text is not reproduced.
   modules: [
     {
       id: '1.1',
@@ -19,6 +21,7 @@ export const track1: Track = {
             'The CPU runs instructions; memory (RAM) holds what is being worked on; storage keeps data when the power is off.',
             'RAM is fast but small and temporary. Disks and SSDs are slower but large and permanent.',
             'The operating system decides which program gets the CPU, memory and devices, so many programs can run at once.',
+            'Everything is stored as bits. The same byte can be a letter, a number or part of an instruction: the context decides what it means.',
           ],
           quiz: [
             { q: 'Which part keeps your files after the computer is switched off?', options: ['RAM', 'CPU cache', 'Storage (SSD or disk)', 'The network card'], answer: 2, why: 'Storage is persistent. RAM and caches are cleared when power is lost.' },
@@ -31,6 +34,7 @@ export const track1: Track = {
             'A process is a running program with its own memory. Threads are lighter workers that share one process’s memory.',
             'A file system organises bytes on disk into files and folders, with permissions and metadata.',
             'Context switching lets one CPU core juggle many processes, at a small cost each time.',
+            'Storage is a hierarchy: registers, caches, RAM, SSD, disk, each slower and larger. Caches copy whole 64-byte lines, so code that walks data in order runs much faster.',
           ],
           quiz: [
             { q: 'Two threads in the same process…', options: ['Share the same memory', 'Always run on different machines', 'Cannot run at the same time', 'Each have a separate file system'], answer: 0, why: 'Threads share their process’s address space, which is why they need locks.' },
@@ -43,6 +47,7 @@ export const track1: Track = {
             'The kernel runs in a privileged mode; programs ask it for work through system calls.',
             'Virtual memory gives each process its own address space, mapped to physical RAM in pages.',
             'The scheduler balances fairness, latency and throughput; its choices show up as tail latency in servers.',
+            'The CPU fetches, decodes and executes instructions in an overlapping pipeline; a wrong branch guess throws away work, which is why predictable code runs faster.',
           ],
           quiz: [
             { q: 'What happens on a page fault for a page that was swapped out?', options: ['The program crashes immediately', 'The kernel loads the page from disk, then resumes the program', 'The CPU skips the instruction', 'The network is restarted'], answer: 1, why: 'A major page fault reads the page back from swap before continuing.' },
@@ -50,6 +55,7 @@ export const track1: Track = {
           ],
         },
       },
+      lessons: [{ book: 'inside-the-machine', chapter: 1 }, { book: 'inside-the-machine', chapter: 2 }, { book: 'inside-the-machine', chapter: 3 }, { book: 'inside-the-machine', chapter: 4 }],
       game: {
         type: 'build',
         title: 'Boot the machine',
@@ -83,6 +89,7 @@ export const track1: Track = {
             'Package managers (apt, dnf) install software and its dependencies from trusted repositories.',
             'systemd starts and supervises services; systemctl status/start/enable controls them.',
             'Use sudo for admin tasks and keep services running as unprivileged users.',
+            'A shell starts a program with fork() (copy the process) and exec() (replace its program). Every process has file descriptors 0, 1 and 2 for stdin, stdout and stderr; redirection just re-points them.',
           ],
           quiz: [
             { q: 'Which command makes nginx start automatically at boot?', options: ['systemctl enable nginx', 'apt boot nginx', 'nginx --forever', 'chmod +x nginx'], answer: 0, why: 'enable creates the links systemd uses at boot; start only starts it now.' },
@@ -95,6 +102,7 @@ export const track1: Track = {
             'Namespaces isolate what a process can see (PIDs, network, mounts); cgroups limit what it can use (CPU, memory).',
             'Together, namespaces and cgroups are exactly what container runtimes use under the hood.',
             'Tools like perf, strace and /proc reveal where time and memory really go.',
+            'Signals control processes: SIGTERM asks a process to stop and can be handled, SIGKILL cannot. Container platforms send SIGTERM, wait a grace period, then SIGKILL.',
           ],
           quiz: [
             { q: 'Which kernel feature limits how much memory a group of processes may use?', options: ['Namespaces', 'cgroups', 'SELinux', 'inotify'], answer: 1, why: 'cgroups account for and cap resources such as CPU and memory.' },
@@ -102,6 +110,7 @@ export const track1: Track = {
           ],
         },
       },
+      lessons: [{ book: 'inside-the-machine', chapter: 5 }],
       game: {
         type: 'terminal',
         title: 'Escape the locked server',
@@ -140,6 +149,7 @@ export const track1: Track = {
             'TCP guarantees ordered, reliable delivery; UDP is faster with no guarantees (used for video, DNS, games).',
             'A subnet like 10.0.1.0/24 groups addresses; routers move packets between subnets.',
             'TLS encrypts traffic and proves the server’s identity with certificates.',
+            'Programs talk through sockets: a server calls socket, bind, listen and accept; a client calls connect; then both read and write the connection like a file.',
           ],
           quiz: [
             { q: 'How many usable host addresses are in a /24 subnet?', options: ['24', '254', '256', '65,534'], answer: 1, why: '256 addresses minus the network and broadcast addresses leaves 254.' },
@@ -159,6 +169,7 @@ export const track1: Track = {
           ],
         },
       },
+      lessons: [{ book: 'inside-the-machine', chapter: 7 }],
       game: {
         type: 'build',
         title: 'Route the packet',
@@ -180,6 +191,7 @@ export const track1: Track = {
             'A script is a file of commands you can rerun, so a task done once is done the same way forever.',
             'Git records snapshots of your project called commits, so you can see history and undo mistakes.',
             'The basic loop: edit files, git add, git commit -m "message", git push.',
+            'A compiled build is a pipeline: preprocess, compile, assemble, link. “undefined reference” is a link error: a name is used but no file or library defines it.',
           ],
           quiz: [
             { q: 'Which command saves a snapshot of staged changes in Git?', options: ['git push', 'git commit', 'git clone', 'git status'], answer: 1, why: 'commit records the snapshot locally; push sends it to a remote.' },
@@ -211,6 +223,7 @@ export const track1: Track = {
           ],
         },
       },
+      lessons: [{ book: 'inside-the-machine', chapter: 1 }],
       game: {
         type: 'fix',
         title: 'Resolve the merge conflict',
@@ -261,6 +274,7 @@ export const track1: Track = {
             'CPU extensions (Intel VT-x, AMD-V) let VMs run most instructions at near-native speed.',
             'PCI passthrough gives a VM direct access to a device such as a GPU.',
             'Noisy neighbours, overcommitted CPU and memory ballooning cause unpredictable performance.',
+            'Virtual memory maps each process’s addresses to physical pages. A VM adds a second layer (guest pages to host pages), which modern CPUs walk in hardware with nested paging (EPT/NPT).',
           ],
           quiz: [
             { q: 'To give a VM full speed access to one GPU you use…', options: ['PCI passthrough', 'A bigger disk', 'NAT networking', 'A snapshot'], answer: 0, why: 'Passthrough maps the physical device straight into the guest.' },
@@ -268,6 +282,7 @@ export const track1: Track = {
           ],
         },
       },
+      lessons: [{ book: 'inside-the-machine', chapter: 6 }],
       game: {
         type: 'quickfire',
         title: 'VM or container?',

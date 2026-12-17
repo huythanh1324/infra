@@ -1,0 +1,19 @@
+{
+ "engine": "kokoro",
+ "voice": "am_michael",
+ "rate": "-4%",
+ "beats": {
+  "intro": "Lesson six. [[sub]]How every process gets its own private memory, and how that idea powers virtual machines.",
+  "illusion": "Two processes can both use the same address and see different data. [[two]]Process A and process B each store a value at the same virtual address. [[map]]The hardware translates each virtual address to a physical one, using a table the kernel keeps for each process. [[diff]]So A's address lands in one place in physical memory, and B's in another. [[safe]]Neither process can even name the other's memory.",
+  "pages": "Memory is managed in pages, usually four kilobytes each. [[split]]A virtual address splits in two: a page number, and an offset inside the page. [[pte]]The page number picks an entry in the page table. The entry holds a valid bit, the physical frame number, and permissions. [[join]]The frame number joins the unchanged offset to make the physical address. [[tlb]]Looking up the table on every access would be slow, so the processor caches recent translations in the {{TLB|T L B}}.",
+  "q1": "Quick check. Find the page number and offset.",
+  "fault": "What if the entry is not valid? [[pf]]The access causes a page fault, and the kernel takes over. [[load]]It finds a free frame, reads the page in from disk, and updates the table. [[retry]]Then the instruction runs again, and this time it succeeds. [[lazy]]This is demand paging. Memory is only given out when a page is first touched, which is why a program can reserve far more memory than it uses.",
+  "share": "Page tables make sharing easy. [[lib]]One copy of a shared library can be mapped into many processes. [[cow]]After fork, parent and child share every page, marked read-only. Only when one of them writes is that page copied. This is copy on write. [[segv]]And when a program touches an address with no valid mapping, the kernel sends a segmentation fault.",
+  "vm": "Virtual machines add a second layer. [[guest]]The guest operating system keeps page tables from its virtual addresses to what it thinks is physical memory. [[host]]The hypervisor maps those guest physical pages to real host memory. [[ept]]Modern processors walk both tables in hardware, which is called nested paging. [[cgroup]]Containers share one kernel instead, and their memory limits count the physical pages they use.",
+  "q2": "Quick check. Name the trick that makes fork cheap.",
+  "wrap": "To sum up. [[w1]]Each process has its own virtual address space, translated by page tables. [[w2]]An address is a page number plus an offset; the {{TLB|T L B}} caches translations. [[w3]]Page faults let the kernel load pages on demand. [[w4]]Sharing, copy on write and virtual machines are all built on the same mapping. [[end]]Now try the lesson practice.",
+  "final1": "Lesson practice. Translate an address.",
+  "final2": "One more. A program crashes.",
+  "finish": "Well done. That is the end of lesson six."
+ }
+}

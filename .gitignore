@@ -2,3 +2,5 @@ node_modules/
 .ga-tmp/
 *.pdf
 books/*/pages/
+papermorph/books/*/review/
+__pycache__/
