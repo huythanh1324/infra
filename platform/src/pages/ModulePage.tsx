@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ALL_MODULES, findModule } from '../data/curriculum';
 import { LEVELS, LevelId, QuizQuestion } from '../data/types';
 import { GAME_TYPE_LABEL, GamePlayer } from '../games/GamePlayer';
+import { GaGameFrame } from '../games/GaGameFrame';
+import { GA_GAMES } from '../games/gaGames';
 import { shuffle } from '../games/common';
 import { LABS } from '../labs';
 
@@ -72,10 +74,13 @@ export function ModulePage() {
     setGameKey((k) => k + 1);
   }, [id]);
 
+  const recordGame = useCallback((score: number) => progress.recordGame(id, score), [id]);
+
   if (!found) return <div className="page"><p>Module not found. <Link to="/">Back home</Link></p></div>;
   const { module, track } = found;
   const lesson = module.levels[level];
   const key = `${module.id}:${level}`;
+  const gaGame = GA_GAMES[module.id];
   const idx = ALL_MODULES.findIndex((m) => m.module.id === module.id);
   const prev = ALL_MODULES[idx - 1];
   const next = ALL_MODULES[idx + 1];
@@ -147,13 +152,27 @@ export function ModulePage() {
       )}
 
       <section className="card game-card" style={{ borderTopColor: track.color }}>
-        <div className="game-head">
-          <span className="game-type-pill" style={{ background: track.color }}>{GAME_TYPE_LABEL[module.game.type]}</span>
-          <h2>Play: {module.game.title}</h2>
-          {p.games[module.id] ? <span className="muted">Best: {p.games[module.id]} pts</span> : null}
-        </div>
-        {module.game.type !== 'fix' && <p>{module.game.intro}</p>}
-        <GamePlayer key={`${module.id}-${gameKey}`} spec={module.game} onFinish={(s) => progress.recordGame(module.id, s)} />
+        {gaGame ? (
+          <>
+            <div className="game-head">
+              <span className="game-type-pill" style={{ background: track.color }}>{gaGame.genre}</span>
+              <h2>Play: {gaGame.title}</h2>
+              {p.games[module.id] ? <span className="muted">Best: {p.games[module.id]} pts</span> : null}
+            </div>
+            <p>{gaGame.intro}</p>
+            <GaGameFrame key={`${module.id}-${gameKey}`} moduleId={module.id} title={gaGame.title} onFinish={recordGame} />
+          </>
+        ) : (
+          <>
+            <div className="game-head">
+              <span className="game-type-pill" style={{ background: track.color }}>{GAME_TYPE_LABEL[module.game.type]}</span>
+              <h2>Play: {module.game.title}</h2>
+              {p.games[module.id] ? <span className="muted">Best: {p.games[module.id]} pts</span> : null}
+            </div>
+            {module.game.type !== 'fix' && <p>{module.game.intro}</p>}
+            <GamePlayer key={`${module.id}-${gameKey}`} spec={module.game} onFinish={recordGame} />
+          </>
+        )}
       </section>
 
       <nav className="pager">

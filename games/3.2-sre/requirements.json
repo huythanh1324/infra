@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Mini game for the Site reliability (SRE) module of a learning platform: the player runs a service for a quarter, balancing feature launches against an SLO error budget, using release freezes, canary rollouts and blameless postmortems",
+  "requirements": [
+    { "id": "R1", "text": "The player runs a service for 12 weekly turns, choosing one move per week.", "source": "user", "quote": "runs a service for a quarter", "check": { "kind": "state", "seed": 3, "script": ["harden","harden","harden","harden","harden","harden","harden","harden","harden","harden","harden","harden"], "expect": "s.week===12 && st==='lost' && s.features===0" } },
+    { "id": "R2", "text": "Incidents burn minutes from a 120-minute error budget (99.9% SLO over about 12 weeks); reaching zero loses the run.", "source": "domain", "quote": "SLO error budget", "check": { "kind": "state", "seed": 3, "script": ["ship","ship","ship","ship","ship","ship","ship","ship","ship","ship","ship","ship"], "expect": "s.remaining<120 && s.history.some(h=>h.inc>0)" } },
+    { "id": "R3", "text": "A canary rollout ships less per week but limits an incident to roughly 30% of the impact of a big-bang release.", "source": "domain", "quote": "canary rollouts", "check": { "kind": "play" } },
+    { "id": "R4", "text": "After an incident, a blameless postmortem fixes its root cause so repeat incidents cost less.", "source": "domain", "quote": "blameless postmortems", "check": { "kind": "play" } },
+    { "id": "R5", "text": "Below 30% of the budget the game warns that the error budget policy calls for a release freeze, and a reliability week is always available.", "source": "user", "quote": "release freezes", "check": { "kind": "play" } },
+    { "id": "R6", "text": "When the run ends the game tells the host learning platform the outcome and score.", "source": "user", "quote": "Mini game for the Site reliability (SRE) module of a learning platform", "check": { "kind": "play" } }
+  ]
+}

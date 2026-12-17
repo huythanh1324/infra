@@ -1,0 +1,19 @@
+{
+  "id": "2-3-kubernetes",
+  "title": "Cluster Captain",
+  "version": "0.1.0",
+  "entry": "game/index.html",
+  "genre": "turn-based scheduling puzzle",
+  "tagline": "Be the Kubernetes scheduler for twelve ticks of surges and node failures.",
+  "domain": "Kubernetes pod scheduling, resource requests and replica spreading",
+  "knowledgeGoal": "Place pods only where their resource requests fit and spread a deployment's replicas across nodes so a single node failure never takes a service down.",
+  "minutes": 4,
+  "platforms": ["desktop", "phone"],
+  "orientation": "any",
+  "look": { "dimension": "2d", "style": "flat-dashboard", "stylisation": "stylised", "palette": ["#f3f0ff", "#2f7de1", "#7a4fd6", "#e0782b", "#1b1f2a"], "camera": "fixed top-down board", "conceit": "a cluster console where pods are coloured chips and nodes are cards with CPU and memory bars" },
+  "audio": { "mode": "quiet" },
+  "claims": { "knowledge": true, "agents": false },
+  "ux": { "consequences": "preview", "loss": "event" },
+  "life": { "cast": "scene" },
+  "world": { "layout": "spatial" }
+}

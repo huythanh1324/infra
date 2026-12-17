@@ -1,0 +1,20 @@
+{
+  "id": "5-3-rag",
+  "title": "Retrieval Run",
+  "version": "0.1.0",
+  "entry": "game/index.html",
+  "genre": "turn-based retrieval puzzle",
+  "tagline": "Be the retriever: fill the context window with the chunks that actually answer the question.",
+  "domain": "Retrieval-augmented generation: embedding similarity, top-k retrieval and context window limits",
+  "knowledgeGoal": "Choose context by semantic similarity rather than keyword overlap, and keep the retrieved context inside the model's token budget.",
+  "minutes": 4,
+  "platforms": ["desktop", "phone"],
+  "orientation": "any",
+  "look": { "dimension": "2d", "style": "flat-dashboard", "stylisation": "stylised", "palette": ["#fdf3f7", "#d6457a", "#7a4fd6", "#8f86a8", "#1b1f2a"], "camera": "fixed top-down map", "conceit": "a radar-like embedding map with the question at the centre and chunks placed by similarity" },
+  "audio": { "mode": "quiet" },
+  "claims": { "knowledge": true, "agents": false },
+  "ux": { "consequences": "preview", "loss": "event" },
+  "notext": { "textDriven": true },
+  "life": { "cast": "scene" },
+  "world": { "layout": "spatial" }
+}

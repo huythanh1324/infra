@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Error Budget</title>
+<style>
+  :root { --ink:#1b1f2a; --muted:#5d6478; --line:#e6dccd; --bg:#fbf4ea; --card:#fff; --ok:#1a9e5b; --bad:#d64545; --warn:#c98a12; --brand:#d9822b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  body { padding: 12px; min-height: 100dvh; }
+  button { font: inherit; cursor: pointer; }
+  .intro { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
+  .stat small { color: var(--muted); font-weight: 500; margin-right: 6px; }
+  .stat.low { border-color: var(--bad); background: #fff0f0; }
+  .world { background: linear-gradient(180deg,#fff7ec,#f6e7d3); border-radius: 16px; padding: 12px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; position: relative; overflow: hidden; }
+  @media (max-width: 680px) { .world { grid-template-columns: 1fr; } }
+  .panel { background: rgba(255,255,255,.85); border-radius: 12px; padding: 10px; }
+  .panel h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  svg { width: 100%; height: auto; display: block; }
+  .weeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 8px; }
+  .wk { aspect-ratio: 1; border-radius: 8px; background: #efe5d6; display: grid; place-items: center; font-size: 18px; position: relative; }
+  .wk.now { outline: 3px solid var(--brand); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { outline-color: #f3c48f; } }
+  .wk .fire { position: absolute; right: -2px; top: -6px; font-size: 13px; }
+  .status { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; font-weight: 700; }
+  .status .lamp { width: 14px; height: 14px; border-radius: 50%; animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow { 50% { filter: brightness(1.4); transform: scale(1.15); } }
+  .status.ok { background: #e8f7ef; color: var(--ok); } .status.ok .lamp { background: var(--ok); }
+  .status.inc { background: #fff0f0; color: var(--bad); } .status.inc .lamp { background: var(--bad); }
+  .meter { height: 12px; border-radius: 6px; background: #efe5d6; overflow: hidden; margin: 4px 0 8px; }
+  .meter span { display: block; height: 100%; }
+  .row { display: flex; justify-content: space-between; font-size: 13px; }
+  .pending { margin-top: 8px; padding: 8px; border-radius: 10px; background: #fff8e8; border: 1px dashed var(--warn); font-size: 13px; }
+  .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+  .act { text-align: left; border: 2px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 12px; min-height: 96px; display: flex; flex-direction: column; gap: 4px; transition: transform .1s, border-color .1s; }
+  .act:hover { border-color: var(--brand); transform: translateY(-2px); }
+  .act .t { font-weight: 700; font-size: 15px; }
+  .act .pv { font-size: 12px; color: var(--muted); }
+  .act .pv b { color: var(--ink); }
+  .act.idle { border-style: dashed; }
+  .warn { color: var(--bad); font-weight: 600; font-size: 13px; margin-top: 8px; }
+  .log { margin-top: 8px; font-size: 13px; color: var(--muted); min-height: 1.4em; }
+  .overlay { position: fixed; inset: 0; background: rgba(27,31,42,.55); display: grid; place-items: center; padding: 16px; }
+  .end { background: #fff; border-radius: 16px; padding: 22px; max-width: 440px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .end .big { font-size: 40px; } .end .score { font-size: 28px; font-weight: 800; color: #8a4b12; }
+  .end button { margin-top: 12px; border: none; border-radius: 10px; padding: 12px 20px; min-height: 44px; background: #8a4b12; color: #fff; font-weight: 700; }
+  .won .end { border-top: 6px solid var(--ok); } .lost .end { border-top: 6px solid var(--bad); }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="ga-kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { mount, rand, el } = window.GAKit;
+
+  const WEEKS = 12;
+  const BUDGET = 120;        // minutes: a 99.9% SLO over ~12 weeks allows about 121 minutes of downtime
+  const TARGET = 10;         // features promised on the roadmap
+  const LOW = 0.3;           // budget policy: freeze risky launches below 30% remaining
+  const ICON = { ship: '🚀', canary: '🐤', harden: '🛠️', postmortem: '📝' };
+
+  /* ---------------- rules ---------------- */
+
+  function init(seed) {
+    const s = { rng: seed >>> 0 || 1, seed, week: 0, remaining: BUDGET, features: 0, risk: 0.3, unresolved: 0,
+                pendingReview: false, history: [], burn: [BUDGET], lastIncident: null, endCause: null,
+                log: 'Week 1. The roadmap promises ' + TARGET + ' features this quarter. Your SLO allows ' + BUDGET + ' minutes of downtime.' };
+    // Pre-roll each week so the outcome depends only on the seed and the choice, never on call order.
+    s.rolls = [];
+    for (let w = 0; w < WEEKS; w++) s.rolls.push({ p: rand(s), cost: 30 + Math.floor(rand(s) * 31) });
+    return s;
+  }
+
+  const mult = (s) => 1 + 0.5 * s.unresolved;
+  const pct = (x) => Math.round(x * 100);
+
+  function legal(s) {
+    const a = [
+      { id: 'ship', type: 'ship', label: 'Big-bang release (+2 features)' },
+      { id: 'canary', type: 'canary', label: 'Canary rollout (+1 feature)' },
+    ];
+    if (s.pendingReview) a.push({ id: 'postmortem', type: 'postmortem', label: 'Blameless postmortem' });
+    a.push({ id: 'harden', type: 'harden', idle: true, label: 'Reliability week (no launch)' });
+    return a;
+  }
+
+  function step(s, id) {
+    const roll = s.rolls[s.week];
+    const entry = { a: id, inc: 0 };
+    const msgs = [];
+    if (id === 'ship' || id === 'canary') {
+      const gain = id === 'ship' ? 2 : 1;
+      s.features += gain;
+      if (roll.p < s.risk) {
+        const blast = id === 'ship' ? 1 : 0.3;     // a canary hits ~5% of traffic and is rolled back fast
+        const cost = Math.round(roll.cost * mult(s) * blast);
+        s.remaining -= cost; entry.inc = cost;
+        s.unresolved += 1; s.pendingReview = true;
+        s.lastIncident = cost + ' minutes of downtime in week ' + (s.week + 1);
+        msgs.push((id === 'ship' ? 'Release' : 'Canary') + ' shipped +' + gain + ', but caused an incident: ' + cost + ' min burned.');
+        if (id === 'canary') msgs.push('The canary caught it early and rolled back automatically.');
+      } else {
+        msgs.push((id === 'ship' ? 'Big-bang release' : 'Canary rollout') + ' went out cleanly: +' + gain + ' feature' + (gain > 1 ? 's' : '') + '.');
+      }
+      s.risk = Math.min(0.6, s.risk + 0.04);     // every change adds a little complexity
+    } else if (id === 'postmortem') {
+      s.unresolved = Math.max(0, s.unresolved - 1);
+      s.pendingReview = false;
+      s.risk = Math.max(0.05, s.risk - 0.05);
+      msgs.push('Blameless postmortem done. Root cause fixed; repeat incidents will be smaller.');
+    } else {
+      s.risk = Math.max(0.05, s.risk - 0.08);
+      msgs.push('Reliability week: better tests and rollback automation. Change failure rate down to ' + pct(s.risk) + '%.');
+    }
+    s.history.push(entry);
+    s.week += 1;
+    s.burn.push(Math.max(0, s.remaining));
+    if (s.remaining <= 0) s.endCause = 'The error budget ran out (' + s.lastIncident + ' was the last straw). The SLO is breached.';
+    else if (s.week >= WEEKS && s.features < TARGET) s.endCause = 'Only ' + s.features + ' of ' + TARGET + ' roadmap features shipped. Too much caution costs users too.';
+    s.log = msgs.join(' ');
+  }
+
+  function status(s) {
+    if (s.remaining <= 0) return 'lost';
+    if (s.week >= WEEKS) return s.features >= TARGET ? 'won' : 'lost';
+    return 'playing';
+  }
+  function score(s) { const st = status(s); return s.features * 10 + (st === 'won' ? 30 + Math.max(0, Math.round(s.remaining / 2)) : 0); }
+  function progress(s) { return Math.min(1, s.features / TARGET) * 0.6 + (s.remaining / BUDGET) * 0.2 + (s.week / WEEKS) * 0.2; }
+  function phase(s) {
+    if (s.remaining < BUDGET * LOW) return 'budget-low';
+    return s.week < 4 ? 'early' : s.week < 8 ? 'mid' : 'late';
+  }
+  function tags(s, id) {
+    const t = [];
+    const low = s.remaining < BUDGET * LOW;
+    if (id === 'ship') { if (low) t.push('K1:violate'); if (s.pendingReview) t.push('K2:violate'); if (s.risk >= 0.25) t.push('K3:violate'); }
+    if (id === 'canary') { if (s.pendingReview) t.push('K2:violate'); else t.push('K3:follow'); }
+    if (id === 'postmortem') t.push('K2:follow');
+    if (id === 'harden' && low) t.push('K1:follow');
+    return t;
+  }
+  const rules = { init, legal, step, status, progress, tags, phase, score };
+
+  /* ---------------- view ---------------- */
+
+  function chart(s) {
+    const W = 600, H = 210, P = 34;
+    const x = (w) => P + (w / WEEKS) * (W - P - 8);
+    const y = (m) => 8 + (1 - Math.max(0, m) / BUDGET) * (H - 8 - P);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const add = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); svg.appendChild(n); return n; };
+    add('rect', { x: P, y: y(BUDGET * LOW), width: W - P - 8, height: y(0) - y(BUDGET * LOW), fill: '#fde3e3' });
+    add('line', { x1: P, x2: W - 8, y1: y(BUDGET * LOW), y2: y(BUDGET * LOW), stroke: '#d64545', 'stroke-dasharray': '4 3' });
+    const lbl = add('text', { x: W - 10, y: y(BUDGET * LOW) - 4, 'text-anchor': 'end', 'font-size': 13, fill: '#d64545' }); lbl.textContent = 'freeze line (30%)';
+    // ideal linear burn
+    add('line', { x1: x(0), y1: y(BUDGET), x2: x(WEEKS), y2: y(0), stroke: '#c9b9a3', 'stroke-dasharray': '2 3' });
+    add('line', { x1: P, x2: P, y1: 8, y2: y(0), stroke: '#b9a68c' });
+    add('line', { x1: P, x2: W - 8, y1: y(0), y2: y(0), stroke: '#b9a68c' });
+    const pts = s.burn.map((m, i) => x(i) + ',' + y(m)).join(' ');
+    add('polyline', { points: pts, fill: 'none', stroke: '#d9822b', 'stroke-width': 3, 'stroke-linejoin': 'round' });
+    s.burn.forEach((m, i) => add('circle', { cx: x(i), cy: y(m), r: i === s.burn.length - 1 ? 5 : 3, fill: s.history[i - 1] && s.history[i - 1].inc ? '#d64545' : '#d9822b' }));
+    const t0 = add('text', { x: 2, y: 14, 'font-size': 13, fill: '#5d6478' }); t0.textContent = BUDGET + 'm';
+    const t1 = add('text', { x: 6, y: y(0), 'font-size': 13, fill: '#5d6478' }); t1.textContent = '0';
+    return svg;
+  }
+
+  mount(rules, (ui) => {
+    const app = document.getElementById('app');
+    let shakeUntil = 0;
+
+    ui.draw = (s) => {
+      const st = rules.status(s);
+      const low = s.remaining < BUDGET * LOW;
+      const lastInc = s.history.length && s.history[s.history.length - 1].inc;
+      const kids = [];
+      kids.push(el('p', { class: 'intro' }, 'You are the SRE lead. Each week pick one move. Ship the roadmap (' + TARGET + ' features in ' + WEEKS + ' weeks) without burning through the error budget your 99.9% SLO allows.'));
+      kids.push(el('div', { class: 'hud', 'data-ga-hud': true },
+        el('div', { class: 'stat', 'data-ga-meter': true, 'aria-describedby': 'wk' }, el('small', {}, 'Week'), el('span', { id: 'wk' }, Math.min(s.week + 1, WEEKS) + ' / ' + WEEKS)),
+        el('div', { class: 'stat' + (low ? ' low' : ''), 'data-ga-meter': true }, el('small', {}, 'Error budget'), Math.max(0, s.remaining) + ' / ' + BUDGET + ' min'),
+        el('div', { class: 'stat', 'data-ga-meter': true }, el('small', {}, 'Features'), s.features + ' / ' + TARGET),
+        el('div', { class: 'stat' }, el('small', {}, 'Score'), String(rules.score(s)))));
+
+      const left = el('div', { class: 'panel' },
+        el('h3', {}, 'Error budget burn-down'), chart(s),
+        el('div', { class: 'weeks' }, ...Array.from({ length: WEEKS }, (_, w) => {
+          const h = s.history[w];
+          return el('div', { class: 'wk' + (w === s.week && st === 'playing' ? ' now' : ''), title: 'Week ' + (w + 1) },
+            h ? ICON[h.a] : '', h && h.inc ? el('span', { class: 'fire' }, '🔥') : null);
+        })));
+
+      const right = el('div', { class: 'panel' },
+        el('h3', {}, 'Status page'),
+        el('div', { class: 'status ' + (lastInc ? 'inc' : 'ok') }, el('span', { class: 'lamp' }), lastInc ? 'Incident last week: ' + lastInc + ' min down' : 'All systems operational'),
+        el('div', { class: 'row', style: { marginTop: '10px' } }, el('span', {}, 'Change failure rate'), el('b', {}, pct(s.risk) + '%')),
+        el('div', { class: 'meter' }, el('span', { style: { width: pct(s.risk / 0.6) + '%', background: s.risk >= 0.25 ? '#d64545' : '#1a9e5b' } })),
+        el('div', { class: 'row' }, el('span', {}, 'Roadmap'), el('b', {}, s.features + ' / ' + TARGET)),
+        el('div', { class: 'meter' }, el('span', { style: { width: Math.min(100, (s.features / TARGET) * 100) + '%', background: '#d9822b' } })),
+        el('div', { class: 'row' }, el('span', {}, 'Unfixed root causes'), el('b', {}, String(s.unresolved))),
+        s.pendingReview ? el('div', { class: 'pending', 'data-ga-warning': true }, 'An incident has not been reviewed. Until a postmortem fixes the cause, repeat incidents cost ' + Math.round((mult(s) - 1) * 100) + '% more.') : null);
+
+      kids.push(el('div', { class: 'world' + (Date.now() < shakeUntil ? ' shake' : ''), 'data-ga-world': true, 'data-ga-art-stage': true, 'data-ga-world-surface': true }, left, right));
+
+      if (st === 'playing') {
+        const lo = Math.round(30 * mult(s)), hi = Math.round(60 * mult(s));
+        const card = (id, title, pv, extra) => el('button', { class: 'act' + (id === 'harden' ? ' idle' : ''), 'data-ga-action': id, 'aria-describedby': 'pv-' + id,
+            onclick: () => { const before = ui.state.remaining; ui.act(id); if (ui.state.remaining < before) { shakeUntil = Date.now() + 400; } } },
+          el('span', { class: 't' }, ICON[id] + ' ' + title),
+          el('span', { class: 'pv', id: 'pv-' + id, 'data-ga-preview': true, 'data-ga-impact': extra }, ...pv));
+        kids.push(el('div', { class: 'actions' },
+          card('ship', 'Big-bang release', [el('b', { 'data-ga-delta': 'features', 'data-ga-value': '2' }, '+2 features'), ' · ' + pct(s.risk) + '% chance of an incident costing ' + lo + '–' + hi + ' min'], 'high'),
+          card('canary', 'Canary rollout', [el('b', { 'data-ga-delta': 'features', 'data-ga-value': '1' }, '+1 feature'), ' · same risk, but an incident costs only about 30%: ' + Math.round(lo * 0.3) + '–' + Math.round(hi * 0.3) + ' min'], 'medium'),
+          s.pendingReview ? card('postmortem', 'Blameless postmortem', ['Fix the root cause: ', el('b', {}, 'repeat cost −50%'), ', failure rate −5%'], 'low') : null,
+          card('harden', 'Reliability week', ['No launch. ', el('b', {}, 'Failure rate −8%'), ' (tests, rollback automation)'], 'low')));
+        if (low) kids.push(el('div', { class: 'warn', 'data-ga-warning': true }, 'Budget below 30%. Your error budget policy says: freeze risky launches and spend time on reliability.'));
+        if (WEEKS - s.week <= Math.ceil((TARGET - s.features) / 2) + 1 && s.features < TARGET) kids.push(el('div', { class: 'warn', 'data-ga-warning': true }, 'Running out of weeks: ' + (TARGET - s.features) + ' features still to ship in ' + (WEEKS - s.week) + ' weeks.'));
+      }
+      kids.push(el('div', { class: 'log', role: 'status' }, s.log));
+
+      if (st !== 'playing') {
+        kids.push(el('div', { class: 'overlay ' + st }, el('div', { class: 'end' },
+          el('div', { class: 'big' }, st === 'won' ? '🏆' : '📟'),
+          el('h2', {}, st === 'won' ? 'Quarter delivered within SLO' : s.remaining <= 0 ? 'SLO breached' : 'Roadmap missed'),
+          st === 'lost' ? el('p', { 'data-ga-cause': true }, s.endCause) : el('p', {}, 'You shipped ' + s.features + ' features with ' + s.remaining + ' minutes of budget left. That balance is what an error budget is for.'),
+          el('div', { class: 'score' }, rules.score(s) + ' pts'),
+          el('button', { onclick: () => ui.restart() }, 'Play again'))));
+      }
+      app.replaceChildren(...kids);
+      if (Date.now() < shakeUntil) setTimeout(() => ui.draw(ui.state), 420);
+    };
+  });
+})();
+</script>
+</body>
+</html>

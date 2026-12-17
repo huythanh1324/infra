@@ -1,0 +1,3 @@
+# Game-Anything working files: keep the opening screenshots, not local reports
+*/qa/*
+!*/qa/shots/
