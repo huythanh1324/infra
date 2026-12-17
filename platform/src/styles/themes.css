@@ -1,0 +1,65 @@
+/* Semantic colour tokens per theme. Components use only these names, never raw hex values.
+   The theme attribute is set on <html> by the inline script in index.html before first paint. */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f8f8fa;
+  --elevated: #f1f1f4;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(124, 58, 237, 0.08);
+  --accent-line: rgba(124, 58, 237, 0.35);
+  --text: #18181b;
+  --muted: #71717a;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --success: #16a34a;
+  --success-text: #15803d;
+  --success-soft: rgba(22, 163, 74, 0.08);
+  --danger: #dc2626;
+  --danger-text: #b91c1c;
+  --danger-soft: rgba(220, 38, 38, 0.07);
+  --warning: #b45309;
+  --warning-soft: rgba(217, 119, 6, 0.09);
+  --code-bg: #f4f4f5;
+  --term-bg: #18181b;
+  --term-fg: #e4e4e7;
+  --overlay: rgba(9, 9, 11, 0.4);
+  --shadow-pop: 0 12px 32px rgba(9, 9, 11, 0.12), 0 2px 6px rgba(9, 9, 11, 0.06);
+  /* the 3D labs keep their cream isometric look in both themes */
+  --lab-bg: #f4ebe0;
+  --lab-line: #e6d8c4;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --surface: #111113;
+  --elevated: #1c1c20;
+  --accent: #8b5cf6;
+  --accent-hover: #a78bfa;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(139, 92, 246, 0.12);
+  --accent-line: rgba(139, 92, 246, 0.45);
+  --text: #fafafa;
+  --muted: #a1a1aa;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --success: #22c55e;
+  --success-text: #4ade80;
+  --success-soft: rgba(34, 197, 94, 0.1);
+  --danger: #ef4444;
+  --danger-text: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.1);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.1);
+  --code-bg: #18181b;
+  --term-bg: #0c0c0e;
+  --term-fg: #e4e4e7;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px #27272a;
+  --lab-bg: #f4ebe0;
+  --lab-line: #3f3f46;
+}

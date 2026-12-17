@@ -3,9 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232f7de1%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27%3ES%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%237c3aed%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27%3ES%3C/text%3E%3C/svg%3E" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply the saved theme before the first paint so the page never flashes the wrong one.
+      (function () {
+        try {
+          var pref = localStorage.getItem('stackwise-theme') || 'system';
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          var ws = JSON.parse(localStorage.getItem('stackwise-workspace-v1') || '{}');
+          if (ws.reduceMotion) document.documentElement.dataset.motion = 'reduce';
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
     <title>Stackwise: learn Infrastructure and AI</title>
-    <meta name="claude:search" content="Stackwise is a draft learning platform for infrastructure and AI, from Linux and networking to Kubernetes, LLMs, RAG and GPU serving. Learners pick a level, read key ideas, take quizzes and play a mini game in each of 30 modules. Clean light interface with coloured track cards, progress bars and XP ranks, like an interactive course site." />
+    <meta name="claude:search" content="Stackwise is a draft developer workspace for learning infrastructure and AI, from Linux and networking to Kubernetes, LLMs, RAG, GPU serving and Azure certifications. A quiet Linear-style interface with a collapsible sidebar, Ctrl+K search, dark and light themes, a dashboard, explore catalog, learning-path roadmaps, bookmarks and topic pages with a reading layout, quizzes, a 3D lab and a game." />
   </head>
   <body>
     <div id="root"></div>
