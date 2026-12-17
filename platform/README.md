@@ -11,7 +11,10 @@ users and collect feedback.
   guardrails...) and watch traffic flow, overload and recover, with live metrics against a goal.
 - **A game in every module**, built on five reusable game types: Build it, Fix it, Simulate it, Quick-fire and
   Command line.
-- **5 learning paths**, XP and ranks, and a progress page. Progress is stored in the browser (no accounts yet).
+- **8 learning paths** shown as roadmaps, bookmarks, recent activity and a progress page. Progress and preferences
+  are stored in the browser (no accounts yet).
+- **A developer-workspace UI** (Linear-inspired): collapsible sidebar, Ctrl/Cmd+K search, light, dark and system
+  themes, a dashboard, an explore catalog with filters, and a reading layout with a table of contents on topic pages.
 
 ## Run it
 
@@ -34,8 +37,15 @@ The site is a static Vite + React + TypeScript app using hash routing, so `dist/
 | `src/data/curriculum.ts` | Track list and learning paths |
 | `src/games/` | The five game engines; each module's game is data fed into one of them |
 | `src/labs/` | The 3D lab engine (three.js, loaded only on module pages) and one lab per module in `labs1.ts` to `labs9.ts` |
-| `src/pages/` | Home, track, module, paths and progress pages |
+| `src/pages/` | Dashboard (`HomePage`), Explore, track, topic (`ModulePage`), paths, bookmarks, progress and settings pages |
+| `src/components/` | `layout/` (sidebar, header, mobile drawer), `common/` (search, breadcrumb, callouts, code blocks), `learning/` (topic and path cards, table of contents), `ui/` |
+| `src/styles/` | `tokens.css` (type, spacing, radius), `themes.css` (light and dark colour tokens), `globals.css` (shell and shared components); `src/styles.css` has page, quiz, game and lab styles |
+| `src/data/categories.ts` | The sidebar categories that group the tracks, and reading-time estimates |
 | `src/progress.ts` | XP, ranks and progress saved in localStorage |
+| `src/workspace.ts` | Bookmarks, recently opened topics and display preferences saved in localStorage |
+
+Components use only the semantic colour tokens in `themes.css` (`--bg`, `--surface`, `--text`, `--accent`...), so both
+themes stay consistent. The theme is applied by a small inline script in `index.html` before the first paint.
 
 ## Adding or changing content
 
