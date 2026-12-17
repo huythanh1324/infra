@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "goal": "Spend an error budget deliberately: launch while it is healthy, slow down and fix reliability when it runs low.",
+  "player": "A beginner to intermediate learner in the platform's SRE module who has heard of SLOs.",
+  "rules": [
+    { "id": "K1", "statement": "An error budget is 1 minus the SLO over a window; when most of it is spent, the error budget policy halts risky launches and prioritises reliability work.", "kind": "skill", "role": "deciding", "boundary": "simplified", "boundaryNote": "Budget measured in minutes of full downtime; the freeze threshold is 30%.", "misconception": "Feature velocity always wins; reliability can be fixed after the quarter.", "source": "Google, Site Reliability Workbook, chapter 'Implementing SLOs' and appendix 'Example Error Budget Policy' (sre.google/workbook)", "dependsOn": [] },
+    { "id": "K2", "statement": "Blameless postmortems find and fix contributing causes so the same failure is less likely or less severe next time.", "kind": "skill", "role": "deciding", "boundary": "simplified", "misconception": "Postmortems are paperwork that slows the team down.", "source": "Google, Site Reliability Engineering, chapter 15 'Postmortem Culture: Learning from Failure' (sre.google/sre-book)", "dependsOn": [] },
+    { "id": "K3", "statement": "Progressive rollouts such as canaries expose a change to a small share of traffic first, limiting the blast radius of a bad change.", "kind": "skill", "role": "deciding", "boundary": "simplified", "boundaryNote": "Blast radius modelled as 30% of a full-release incident.", "misconception": "Shipping everything at once is fine if the change failure rate is high, because rollback is possible.", "source": "Google, Site Reliability Workbook, chapter 16 'Canarying Releases' (sre.google/workbook)", "dependsOn": [] }
+  ]
+}

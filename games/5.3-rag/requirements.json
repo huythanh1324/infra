@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Mini game for the Embeddings and RAG module of a learning platform: the player answers user questions by retrieving the right chunks by embedding similarity into a limited context window, so the model's answer is grounded instead of hallucinated",
+  "requirements": [
+    { "id": "R1", "text": "Each round shows a user question and seven chunks placed on a map by embedding (cosine) similarity to the question.", "source": "user", "quote": "retrieving the right chunks by embedding similarity", "check": { "kind": "state", "seed": 7, "script": [], "expect": "s.cur.chunks.length===7 && s.cur.chunks.every(c=>c.sim>0&&c.sim<1)" } },
+    { "id": "R2", "text": "Selected chunks must fit a 600-token context window; chunks past the budget are cut off in the order they were added.", "source": "domain", "quote": "a limited context window", "check": { "kind": "play" } },
+    { "id": "R3", "text": "An answer is grounded only when every chunk holding the answer reached the model; with no answer chunk the model hallucinates, and two hallucinations lose the run.", "source": "user", "quote": "so the model's answer is grounded instead of hallucinated", "check": { "kind": "state", "seed": 7, "script": ["generate", "generate"], "expect": "st==='lost' && s.hallu===2" } },
+    { "id": "R4", "text": "Distractor chunks share the question's keywords but sit far away on the map, so keyword matching misleads.", "source": "domain", "quote": "embedding similarity", "check": { "kind": "visual" } },
+    { "id": "R5", "text": "When the run ends the game tells the host learning platform the outcome and score.", "source": "user", "quote": "Mini game for the Embeddings and RAG module of a learning platform", "check": { "kind": "play" } }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "version": 7,
+  "creationMode": "native",
+  "request": "Mini game for the Kubernetes module of a learning platform: the player keeps a cluster healthy by scheduling pods onto nodes, using requests/limits, replicas and self-healing",
+  "lang": "en",
+  "created": "2026-12-17T06:56:05.900Z",
+  "timeline": [
+    {
+      "round": 1,
+      "stage": "create",
+      "reason": "ga.json is missing \"genre\"",
+      "at": "2026-12-17T06:56:05.902Z",
+      "elapsedMs": 2
+    },
+    {
+      "round": 1,
+      "stage": "create",
+      "reason": "R2: state check needs \"expect\"",
+      "at": "2026-12-17T06:59:47.325Z",
+      "elapsedMs": 221423
+    },
+    {
+      "round": 1,
+      "stage": "verify",
+      "reason": "run ga verify <dir> (the full run, not --only)",
+      "at": "2026-12-17T07:00:31.157Z",
+      "elapsedMs": 43832
+    }
+  ]
+}

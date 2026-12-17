@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "goal": "Schedule pods so requests fit and replicas are spread across failure domains.",
+  "player": "A beginner to intermediate learner in the platform's Kubernetes module who knows what a pod and a deployment are.",
+  "rules": [
+    { "id": "K1", "statement": "A Deployment controller continuously reconciles actual replicas toward the desired count; missing replicas become new Pending pods that must be scheduled before they serve traffic.", "kind": "skill", "role": "deciding", "boundary": "simplified", "boundaryNote": "Replacement pods are modelled as the same pod returning to the queue; the scheduler is the player.", "misconception": "Once a pod is created it is running, so time can pass while pods sit Pending.", "source": "Kubernetes documentation, Concepts > Workloads > Deployments (kubernetes.io/docs/concepts/workloads/controllers/deployment/)", "dependsOn": [] },
+    { "id": "K2", "statement": "Spreading a workload's replicas across nodes (pod anti-affinity or topology spread constraints) keeps it available when a single node fails.", "kind": "skill", "role": "deciding", "boundary": "simplified", "boundaryNote": "Nodes are the only failure domain; no zones.", "misconception": "Packing replicas together is fine because the deployment will restart them anyway.", "source": "Kubernetes documentation, Concepts > Scheduling > Pod Topology Spread Constraints (kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/)", "dependsOn": ["K1"] },
+    { "id": "K3", "statement": "The scheduler only binds a pod to a node whose allocatable CPU and memory minus existing requests covers the pod's requests; otherwise it reports Insufficient cpu or memory.", "kind": "fact", "role": "fixed", "fixedReason": "The scheduler's fit check is enforced by the game, as in a real cluster.", "boundary": "exact", "misconception": "Pods can be placed anywhere and will just use spare capacity.", "source": "Kubernetes documentation, Concepts > Configuration > Resource Management for Pods and Containers (kubernetes.io/docs/concepts/configuration/manage-resources-containers/)", "dependsOn": [] }
+  ]
+}

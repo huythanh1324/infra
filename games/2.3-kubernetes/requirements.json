@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "Mini game for the Kubernetes module of a learning platform: the player keeps a cluster healthy by scheduling pods onto nodes, using requests/limits, replicas and self-healing",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "The player schedules Pending pods onto nodes.",
+      "source": "user",
+      "quote": "scheduling pods onto nodes",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "A pod can only be placed on a node whose free CPU and memory cover the pod's requests; nodes that do not fit say why (Insufficient cpu/memory).",
+      "source": "domain",
+      "quote": "requests/limits",
+      "check": {
+        "kind": "state",
+        "seed": 7,
+        "script": [
+          "place-node-1",
+          "place-node-2",
+          "place-node-1",
+          "place-node-2",
+          "place-node-2",
+          "place-node-3",
+          "place-node-1"
+        ],
+        "expect": "['node-1','node-2','node-3'].every(n=>s.pods.filter(p=>p.node===n).length<=4) && s.queue.length===0"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "When a node fails, the deployment controller recreates its pods as Pending so the player can reschedule them (self-healing toward desired replicas).",
+      "source": "domain",
+      "quote": "replicas and self-healing",
+      "check": {
+        "kind": "state",
+        "seed": 7,
+        "script": [
+          "place-node-1",
+          "place-node-2",
+          "place-node-1",
+          "place-node-2",
+          "place-node-2",
+          "place-node-3",
+          "place-node-1",
+          "tick",
+          "tick",
+          "tick",
+          "place-node-1",
+          "tick"
+        ],
+        "expect": "Object.values(s.down).some(Boolean) && s.pods.length>=8 && st==='playing'"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "A service with zero running replicas counts as an outage; two outages lose the run, surviving 12 ticks wins.",
+      "source": "user",
+      "quote": "keeps a cluster healthy",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R5",
+      "text": "When the run ends the game tells the host learning platform the outcome and score.",
+      "source": "user",
+      "quote": "Mini game for the Kubernetes module of a learning platform",
+      "check": {
+        "kind": "play"
+      }
+    }
+  ]
+}

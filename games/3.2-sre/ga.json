@@ -1,0 +1,19 @@
+{
+  "id": "3-2-sre",
+  "title": "Error Budget",
+  "version": "0.1.0",
+  "entry": "game/index.html",
+  "genre": "turn-based management strategy",
+  "tagline": "Ship the quarter's roadmap without breaching your 99.9% SLO.",
+  "domain": "Site reliability engineering: SLOs, error budgets, progressive delivery and blameless postmortems",
+  "knowledgeGoal": "Use the remaining error budget to decide when to launch, when to roll out gradually, and when to stop and fix reliability.",
+  "minutes": 3,
+  "platforms": ["desktop", "phone"],
+  "orientation": "any",
+  "look": { "dimension": "2d", "style": "flat-dashboard", "stylisation": "stylised", "palette": ["#fbf4ea", "#d9822b", "#d64545", "#1a9e5b", "#1b1f2a"], "camera": "fixed dashboard", "conceit": "an on-call dashboard with a live error budget burn-down and a status page" },
+  "audio": { "mode": "quiet" },
+  "claims": { "knowledge": true, "agents": false },
+  "ux": { "consequences": "preview" },
+  "life": { "cast": "scene" },
+  "world": { "layout": "spatial" }
+}

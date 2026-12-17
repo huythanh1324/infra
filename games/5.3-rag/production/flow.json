@@ -1,0 +1,23 @@
+{
+  "version": 7,
+  "creationMode": "native",
+  "request": "Mini game for the Embeddings and RAG module of a learning platform: the player answers user questions by retrieving the right chunks by embedding similarity into a limited context window, so the model's answer is grounded instead of hallucinated",
+  "lang": "en",
+  "created": "2026-12-17T07:01:16.734Z",
+  "timeline": [
+    {
+      "round": 1,
+      "stage": "create",
+      "reason": "ga.json is missing \"genre\"",
+      "at": "2026-12-17T07:01:16.736Z",
+      "elapsedMs": 2
+    },
+    {
+      "round": 1,
+      "stage": "verify",
+      "reason": "run ga verify <dir> (the full run, not --only)",
+      "at": "2026-12-17T07:06:15.601Z",
+      "elapsedMs": 298865
+    }
+  ]
+}
