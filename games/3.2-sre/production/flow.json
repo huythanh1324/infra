@@ -1,0 +1,23 @@
+{
+  "version": 7,
+  "creationMode": "native",
+  "request": "Mini game for the Site reliability (SRE) module of a learning platform: the player runs a service for a quarter, balancing feature launches against an SLO error budget, using release freezes, canary rollouts and blameless postmortems",
+  "lang": "en",
+  "created": "2026-12-17T07:01:16.349Z",
+  "timeline": [
+    {
+      "round": 1,
+      "stage": "create",
+      "reason": "ga.json is missing \"genre\"",
+      "at": "2026-12-17T07:01:16.350Z",
+      "elapsedMs": 1
+    },
+    {
+      "round": 1,
+      "stage": "verify",
+      "reason": "run ga verify <dir> (the full run, not --only)",
+      "at": "2026-12-17T07:03:27.850Z",
+      "elapsedMs": 131500
+    }
+  ]
+}

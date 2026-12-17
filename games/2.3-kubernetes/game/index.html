@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cluster Captain</title>
+<style>
+  :root { --ink:#1b1f2a; --muted:#5d6478; --line:#dfe3ee; --bg:#f3f0ff; --card:#fff; --ok:#1a9e5b; --bad:#d64545; --warn:#c98a12;
+          --web:#2f7de1; --api:#7a4fd6; --cache:#e0782b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  body { padding: 12px; min-height: 100dvh; }
+  button { font: inherit; cursor: pointer; }
+  .hud { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
+  .hud .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-weight: 600; }
+  .hud .stat small { color: var(--muted); font-weight: 500; margin-right: 4px; }
+  .strike { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bad); margin-left: 3px; vertical-align: -1px; }
+  .strike.on { background: var(--bad); }
+  .services { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .svc { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 14px; }
+  .svc .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .svc.down { border-color: var(--bad); background: #fff0f0; }
+  .svc.degraded { border-color: var(--warn); background: #fff8e8; }
+  .world { display: grid; grid-template-columns: 200px 1fr; gap: 12px; background: linear-gradient(180deg,#ece7ff,#e3ecff); border-radius: 16px; padding: 12px; min-height: 380px; }
+  @media (max-width: 640px) { .world { grid-template-columns: 1fr; } }
+  .queue { background: rgba(255,255,255,.7); border-radius: 12px; padding: 10px; }
+  .queue h3, .nodes h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .pod { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 4px 8px; color: #fff; font-size: 12px; font-weight: 600; margin: 2px; }
+  .pod.web { background: var(--web); } .pod.api { background: var(--api); } .pod.cache { background: var(--cache); }
+  .pod.head { outline: 3px solid #1b1f2a; outline-offset: 1px; animation: bob 1.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-2px); } }
+  .pod .req { font-weight: 500; opacity: .9; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .nodes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+  @media (max-width: 640px) { .nodes { grid-template-columns: 1fr; } }
+  .node { background: var(--card); border: 2px solid #c9cfe0; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; position: relative; transition: transform .15s; }
+  .node.down { background: repeating-linear-gradient(45deg,#f6f6f6,#f6f6f6 8px,#ececec 8px,#ececec 16px); border-color: var(--bad); }
+  .node.flash { transform: scale(1.02); }
+  .node h4 { margin: 0; display: flex; justify-content: space-between; font-size: 15px; }
+  .node .state { font-size: 12px; font-weight: 600; color: var(--ok); display: inline-flex; align-items: center; gap: 5px; }
+  .node .state::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: beat 1.1s ease-in-out infinite; }
+  @keyframes beat { 0%,100% { transform: scale(.7); opacity: .5; } 50% { transform: scale(1.25); opacity: 1; } }
+  .world { position: relative; overflow: hidden; }
+  .world::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+    background: radial-gradient(circle, #ffffff 0 3px, transparent 4px) 0 0 / 46px 46px; animation: drift 6s linear infinite; }
+  @keyframes drift { to { background-position: 46px 92px; } }
+  .world > * { position: relative; }
+  .node.down .state { color: var(--bad); }
+  .bar { height: 12px; border-radius: 6px; background: #edf0f7; overflow: hidden; display: flex; }
+  .bar span { height: 100%; }
+  .bar .ghost { background: repeating-linear-gradient(90deg,#1b1f2a55,#1b1f2a55 3px,transparent 3px,transparent 6px); }
+  .barlabel { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .slots { min-height: 56px; display: flex; flex-wrap: wrap; align-content: flex-start; }
+  .place { margin-top: auto; border: none; border-radius: 10px; padding: 10px; min-height: 44px; background: #1b1f2a; color: #fff; font-weight: 600; }
+  .place:hover { background: #343b52; }
+  .place .pv { display: block; font-size: 11px; font-weight: 500; opacity: .85; }
+  .noplace { margin-top: auto; font-size: 12px; color: var(--muted); text-align: center; padding: 10px; min-height: 44px; border: 1px dashed #c9cfe0; border-radius: 10px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin-top: 10px; }
+  .tick { border: none; border-radius: 12px; padding: 10px 18px; min-height: 48px; background: var(--ok); color: #fff; font-weight: 700; font-size: 15px; }
+  .tick.risky { background: var(--warn); }
+  .defer { border: 1px solid #b9c0d6; background: #fff; border-radius: 12px; padding: 10px 14px; min-height: 48px; }
+  .forecast { flex: 1; min-width: 220px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+  .forecast b { color: #4b3a99; }
+  .log { margin-top: 8px; font-size: 13px; color: var(--muted); min-height: 1.4em; }
+  .intro { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  .overlay { position: fixed; inset: 0; background: rgba(27,31,42,.55); display: grid; place-items: center; padding: 16px; }
+  .panel { background: #fff; border-radius: 16px; padding: 22px; max-width: 420px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .panel .big { font-size: 40px; }
+  .panel .score { font-size: 28px; font-weight: 800; color: #4b3a99; }
+  .panel button { margin-top: 12px; border: none; border-radius: 10px; padding: 12px 20px; min-height: 44px; background: #4b3a99; color: #fff; font-weight: 700; }
+  .won .panel { border-top: 6px solid var(--ok); } .lost .panel { border-top: 6px solid var(--bad); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="ga-kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { mount, rand, shuffle, el } = window.GAKit;
+
+  const TICKS = 12;
+  const MAX_STRIKES = 2;
+  const CAP = { cpu: 4, mem: 8 };
+  const DEPS = {
+    web: { cpu: 1, mem: 1, desired: 3, label: 'web' },
+    api: { cpu: 1, mem: 2, desired: 2, label: 'api' },
+    cache: { cpu: 1, mem: 3, desired: 2, label: 'cache' },
+  };
+  const NODE_IDS = ['node-1', 'node-2', 'node-3'];
+
+  /* ---------------- rules (deterministic, no DOM) ---------------- */
+
+  function makeEvents(state) {
+    // A fixed shape with seeded details: two traffic surges, two node failures.
+    const ev = {};
+    const add = (t, e) => { (ev[t] = ev[t] || []).push(e); };
+    add(3, { kind: 'surge', dep: 'web' });
+    add(5 + Math.floor(rand(state) * 2), { kind: 'surge', dep: rand(state) < 0.5 ? 'api' : 'cache' });
+    const first = NODE_IDS[Math.floor(rand(state) * 3)];
+    let second = NODE_IDS[Math.floor(rand(state) * 3)];
+    if (second === first) second = NODE_IDS[(NODE_IDS.indexOf(first) + 1) % 3];
+    add(4, { kind: 'fail', node: first });
+    add(7, { kind: 'recover', node: first });
+    add(9, { kind: 'fail', node: second });
+    add(11, { kind: 'recover', node: second });
+    add(10, { kind: 'calm', dep: 'web' });
+    return ev;
+  }
+
+  function init(seed) {
+    const s = { rng: seed >>> 0 || 1, seed, tick: 0, strikes: 0, points: 0, nextId: 1, pods: [], queue: [],
+                desired: {}, down: {}, log: 'All pods are Pending. Schedule them onto nodes, then start the clock.', lastStrike: null };
+    for (const d in DEPS) s.desired[d] = DEPS[d].desired;
+    NODE_IDS.forEach((n) => { s.down[n] = false; });
+    s.events = makeEvents(s);
+    const fresh = [];
+    for (const d in DEPS) for (let i = 0; i < DEPS[d].desired; i++) fresh.push(newPod(s, d));
+    s.queue = shuffle(s, fresh.map((p) => p.id));
+    return s;
+  }
+
+  function newPod(s, dep) {
+    const p = { id: 'p' + s.nextId++, dep, node: null };
+    s.pods.push(p);
+    return p;
+  }
+  const podById = (s, id) => s.pods.find((p) => p.id === id);
+  function used(s, node) {
+    let cpu = 0, mem = 0;
+    for (const p of s.pods) if (p.node === node) { cpu += DEPS[p.dep].cpu; mem += DEPS[p.dep].mem; }
+    return { cpu, mem };
+  }
+  function fits(s, node, dep) {
+    if (s.down[node]) return false;
+    const u = used(s, node);
+    return u.cpu + DEPS[dep].cpu <= CAP.cpu && u.mem + DEPS[dep].mem <= CAP.mem;
+  }
+  function whyNot(s, node, dep) {
+    if (s.down[node]) return 'Node is NotReady';
+    const u = used(s, node);
+    if (u.mem + DEPS[dep].mem > CAP.mem) return 'Insufficient memory';
+    if (u.cpu + DEPS[dep].cpu > CAP.cpu) return 'Insufficient cpu';
+    return '';
+  }
+  const headPod = (s) => (s.queue.length ? podById(s, s.queue[0]) : null);
+  function running(s, dep) {
+    return s.pods.filter((p) => p.dep === dep && p.node && !s.down[p.node]).length;
+  }
+  function replicasOn(s, node, dep) {
+    return s.pods.filter((p) => p.dep === dep && p.node === node).length;
+  }
+
+  function legal(s) {
+    const acts = [];
+    const head = headPod(s);
+    if (head) {
+      for (const n of NODE_IDS) if (fits(s, n, head.dep)) acts.push({ id: 'place-' + n, type: 'place', label: 'Schedule ' + head.dep + ' on ' + n });
+      if (s.queue.length > 1) acts.push({ id: 'defer', type: 'defer', label: 'Send this pod to the back of the queue' });
+    }
+    acts.push({ id: 'tick', type: 'tick', idle: true, label: 'Next tick' });
+    return acts;
+  }
+
+  function step(s, id) {
+    if (id.startsWith('place-')) {
+      const node = id.slice(6);
+      const pod = headPod(s);
+      pod.node = node;
+      s.queue.shift();
+      s.log = pod.dep + ' pod scheduled on ' + node + '.';
+      return;
+    }
+    if (id === 'defer') {
+      s.queue.push(s.queue.shift());
+      s.log = 'Pod moved to the back of the Pending queue.';
+      return;
+    }
+    // tick: advance the clock, apply this minute's events, then score what is running
+    const msgs = [];
+    s.tick += 1;
+    for (const e of s.events[s.tick] || []) {
+      if (e.kind === 'fail') {
+        // Failures hit the busiest Ready node (most pods), ties broken by the seeded pick.
+        const ready = NODE_IDS.filter((n) => !s.down[n]);
+        const load = (n) => s.pods.filter((p) => p.node === n).length;
+        const max = Math.max(...ready.map(load));
+        e.node = ready.includes(e.node) && load(e.node) === max ? e.node : ready.find((n) => load(n) === max);
+        (s.events[s.tick + (s.tick === 4 ? 3 : 2)] || []).forEach((r) => { if (r.kind === 'recover') r.node = e.node; });
+        s.down[e.node] = true;
+        const lost = s.pods.filter((p) => p.node === e.node);
+        // The deployment controller notices missing replicas and creates replacements (Pending).
+        lost.forEach((p) => { p.node = null; s.queue.push(p.id); });
+        msgs.push(e.node + ' failed. ' + lost.length + ' pods rescheduled as Pending.');
+      } else if (e.kind === 'recover') {
+        s.down[e.node] = false;
+        msgs.push(e.node + ' is Ready again.');
+      } else if (e.kind === 'surge') {
+        s.desired[e.dep] += 1;
+        s.queue.push(newPod(s, e.dep).id);
+        msgs.push('Traffic surge: autoscaler wants ' + s.desired[e.dep] + ' ' + e.dep + ' replicas.');
+      } else if (e.kind === 'calm') {
+        s.desired[e.dep] = Math.max(1, s.desired[e.dep] - 1);
+        const pend = s.queue.map((q) => podById(s, q)).find((p) => p.dep === e.dep);
+        const victim = pend || s.pods.find((p) => p.dep === e.dep && p.node);
+        if (victim) {
+          s.pods = s.pods.filter((p) => p !== victim);
+          s.queue = s.queue.filter((q) => q !== victim.id);
+        }
+        msgs.push('Traffic calmed: ' + e.dep + ' scaled back to ' + s.desired[e.dep] + '.');
+      }
+    }
+    const outage = [];
+    for (const d in DEPS) {
+      const r = running(s, d);
+      if (r === 0) outage.push(d);
+      s.points += r >= s.desired[d] ? 10 : r > 0 ? 4 : 0;
+    }
+    if (outage.length) {
+      s.strikes += 1;
+      s.lastStrike = outage.join(' and ') + ' had zero running replicas';
+      msgs.push('Outage: ' + s.lastStrike + '.');
+    }
+    s.log = msgs.length ? msgs.join(' ') : 'Tick ' + s.tick + ': all quiet, every service healthy.';
+  }
+
+  function status(s) {
+    if (s.strikes >= MAX_STRIKES) return 'lost';
+    if (s.tick >= TICKS) return 'won';
+    return 'playing';
+  }
+  function score(s) { return s.points + (status(s) === 'won' ? 30 - s.strikes * 10 : 0); }
+  function progress(s) { return (s.tick / TICKS) * (s.strikes ? 0.6 : 1); }
+  function phase(s) {
+    if (s.tick === 0) return 'opening';
+    if (Object.values(s.down).some(Boolean)) return 'node-failure';
+    return 'steady';
+  }
+  function tags(s, id) {
+    if (!id) return [];
+    const head = headPod(s);
+    if (id.startsWith('place-') && head) {
+      const node = id.slice(6);
+      const spreadOption = NODE_IDS.some((n) => n !== node && fits(s, n, head.dep) && replicasOn(s, n, head.dep) === 0);
+      if (replicasOn(s, node, head.dep) === 0) return ['K2:follow'];
+      if (spreadOption) return ['K2:violate'];
+      return [];
+    }
+    if (id === 'tick') {
+      if (head && NODE_IDS.some((n) => fits(s, n, head.dep))) return ['K1:violate'];
+      if (!head) return ['K1:follow'];
+    }
+    return [];
+  }
+  function forecast(s) {
+    const next = s.events[s.tick + 1] || [];
+    return next.map((e) =>
+      e.kind === 'fail' ? 'the busiest node will fail (watch your replica spread)' :
+      e.kind === 'surge' ? 'traffic surge on ' + e.dep :
+      e.kind === 'recover' ? e.node + ' comes back' :
+      e.kind === 'calm' ? e.dep + ' traffic calms down' : '');
+  }
+
+  const rules = { init, legal, step, status, progress, tags, phase, score };
+
+  /* ---------------- view ---------------- */
+
+  mount(rules, (ui) => {
+    const app = document.getElementById('app');
+    let flashNode = null;
+
+    function pod(p, extra) {
+      const d = DEPS[p.dep];
+      return el('span', { class: 'pod ' + p.dep + (extra || '') }, p.dep, el('span', { class: 'req' }, d.cpu + 'c/' + d.mem + 'G'));
+    }
+
+    function bar(usedVal, cap, add, color) {
+      const pct = (v) => Math.min(100, (v / cap) * 100) + '%';
+      return el('div', { class: 'bar' },
+        el('span', { style: { width: pct(usedVal), background: color } }),
+        add ? el('span', { class: 'ghost', style: { width: pct(add) } }) : null);
+    }
+
+    ui.draw = (s) => {
+      const st = rules.status(s);
+      const head = headPod(s);
+      const fc = forecast(s);
+      const kids = [];
+
+      kids.push(el('p', { class: 'intro' },
+        'You are the scheduler. Place each Pending pod on a node with enough free CPU and memory, spread replicas so one node failure cannot take a service down, then advance the clock. Survive ' + TICKS + ' ticks.'));
+
+      kids.push(el('div', { class: 'hud', 'data-ga-hud': true },
+        el('div', { class: 'stat', 'data-ga-meter': true, 'aria-describedby': 'clock' }, el('small', {}, 'Tick'), el('span', { id: 'clock' }, s.tick + ' / ' + TICKS)),
+        el('div', { class: 'stat', 'data-ga-meter': true }, el('small', {}, 'Outages'),
+          ...Array.from({ length: MAX_STRIKES }, (_, i) => el('span', { class: 'strike' + (i < s.strikes ? ' on' : ''), title: 'outage ' + (i + 1) }))),
+        el('div', { class: 'stat' }, el('small', {}, 'Score'), String(rules.score(s)))));
+
+      kids.push(el('div', { class: 'services', 'data-ga-hud': true },
+        ...Object.keys(DEPS).map((d) => {
+          const r = running(s, d), want = s.desired[d];
+          const cls = r === 0 ? (s.tick === 0 ? ' degraded' : ' down') : r < want ? ' degraded' : '';
+          return el('div', { class: 'svc' + cls },
+            el('span', { class: 'dot', style: { background: 'var(--' + d + ')' } }),
+            el('b', {}, d), r + '/' + want + ' running',
+            r === 0 ? el('span', { 'data-ga-warning': true, style: { color: s.tick === 0 ? 'var(--warn)' : 'var(--bad)', fontWeight: 700 } }, s.tick === 0 ? 'PENDING' : 'DOWN') : null);
+        })));
+
+      const queue = el('div', { class: 'queue' },
+        el('h3', {}, 'Pending pods (' + s.queue.length + ')'),
+        s.queue.length
+          ? el('div', {}, ...s.queue.map((id, i) => pod(podById(s, id), i === 0 ? ' head' : '')))
+          : el('div', { class: 'empty' }, 'Nothing pending. Every replica is placed.'));
+
+      const nodes = el('div', {},
+        el('h3', {}, 'Nodes (4 CPU, 8 GiB each)'),
+        el('div', { class: 'nodes' }, ...NODE_IDS.map((n) => {
+          const u = used(s, n);
+          const down = s.down[n];
+          const can = head && fits(s, n, head.dep);
+          const addCpu = can ? DEPS[head.dep].cpu : 0, addMem = can ? DEPS[head.dep].mem : 0;
+          const hosted = s.pods.filter((p) => p.node === n);
+          const same = head ? replicasOn(s, n, head.dep) : 0;
+          return el('div', { class: 'node' + (down ? ' down' : '') + (flashNode === n ? ' flash' : ''), 'data-ga-world-object': true },
+            el('h4', {}, n, el('span', { class: 'state' }, down ? 'NotReady' : 'Ready')),
+            el('div', { class: 'barlabel' }, el('span', {}, 'CPU'), el('span', {}, u.cpu + '/' + CAP.cpu)),
+            bar(u.cpu, CAP.cpu, addCpu, '#4b3a99'),
+            el('div', { class: 'barlabel' }, el('span', {}, 'Memory'), el('span', {}, u.mem + '/' + CAP.mem + ' GiB')),
+            bar(u.mem, CAP.mem, addMem, '#1a9e5b'),
+            el('div', { class: 'slots' }, ...hosted.map((p) => pod(p))),
+            st !== 'playing' || !head ? null :
+              can
+                ? el('button', { class: 'place', 'data-ga-action': 'place-' + n, 'aria-describedby': 'pv-' + n, onclick: () => { flashNode = n; ui.act('place-' + n); setTimeout(() => { flashNode = null; ui.draw(ui.state); }, 160); } },
+                    'Schedule here',
+                    el('span', { class: 'pv', id: 'pv-' + n, 'data-ga-preview': true },
+                      same ? same + ' ' + head.dep + ' replica' + (same > 1 ? 's' : '') + ' already here' : 'No ' + head.dep + ' replica here yet'))
+                : el('div', { class: 'noplace' }, whyNot(s, n, head.dep)));
+        })));
+
+      kids.push(el('div', { class: 'world', 'data-ga-world': true, 'data-ga-art-stage': true, 'data-ga-world-surface': true }, queue, nodes));
+
+      if (st === 'playing') {
+        const risky = head && NODE_IDS.some((n) => fits(s, n, head.dep));
+        kids.push(el('div', { class: 'controls' },
+          el('button', { class: 'tick' + (risky ? ' risky' : ''), 'data-ga-action': 'tick', 'aria-describedby': 'fc', onclick: () => ui.act('tick') }, 'Next tick ▶'),
+          s.queue.length > 1 ? el('button', { class: 'defer', 'data-ga-action': 'defer', onclick: () => ui.act('defer') }, 'Defer this pod') : null,
+          el('div', { class: 'forecast', id: 'fc', 'data-ga-preview': true },
+            el('b', {}, 'Next tick: '), fc.length ? fc.join('; ') : 'nothing scheduled',
+            risky ? el('div', { 'data-ga-warning': true, style: { color: 'var(--warn)' } }, 'Pods are still Pending and could be placed now.') : null,
+            s.strikes === MAX_STRIKES - 1 ? el('div', { 'data-ga-warning': true, style: { color: 'var(--bad)' } }, 'One more outage ends the run.') : null)));
+      }
+      kids.push(el('div', { class: 'log', role: 'status' }, s.log));
+
+      if (st !== 'playing') {
+        kids.push(el('div', { class: 'overlay ' + st },
+          el('div', { class: 'panel' },
+            el('div', { class: 'big' }, st === 'won' ? '🛳️' : '🔥'),
+            el('h2', {}, st === 'won' ? 'Cluster survived!' : 'Too many outages'),
+            st === 'lost' ? el('p', { 'data-ga-cause': true }, 'Cause: ' + s.lastStrike + '. A service with every replica on one node, or left Pending, goes down.') :
+              el('p', {}, 'Every service kept running through surges and node failures. Spreading replicas is what made that possible.'),
+            el('div', { class: 'score' }, rules.score(s) + ' pts'),
+            el('button', { onclick: () => ui.restart() }, 'Play again'))));
+      }
+      app.replaceChildren(...kids);
+    };
+  });
+})();
+</script>
+</body>
+</html>

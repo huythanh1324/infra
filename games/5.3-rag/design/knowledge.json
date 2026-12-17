@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "goal": "Retrieve by meaning and respect the context budget so answers stay grounded.",
+  "player": "A beginner to intermediate learner in the platform's Embeddings and RAG module.",
+  "rules": [
+    { "id": "K1", "statement": "Dense retrieval ranks chunks by vector similarity (for example cosine similarity) between the query embedding and chunk embeddings, which captures meaning rather than shared words.", "kind": "skill", "role": "deciding", "boundary": "simplified", "boundaryNote": "Similarity values are authored, not computed by a real model; the 2D map is a projection where distance stands for 1 - similarity.", "misconception": "A chunk that repeats the question's keywords must be the relevant one.", "source": "Lewis et al., 'Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks', NeurIPS 2020, section 2.2 (arxiv.org/abs/2005.11401)", "dependsOn": [] },
+    { "id": "K2", "statement": "Retrieved context must fit the model's context window; content past the limit is truncated, and irrelevant chunks dilute the context.", "kind": "skill", "role": "deciding", "boundary": "simplified", "boundaryNote": "Truncation drops whole chunks in insertion order; the budget is 600 tokens for play.", "misconception": "More retrieved chunks always make the answer better.", "source": "Liu et al., 'Lost in the Middle: How Language Models Use Long Contexts', TACL 2024 (arxiv.org/abs/2307.03172)", "dependsOn": ["K1"] },
+    { "id": "K3", "statement": "Without retrieved evidence a language model still produces a fluent answer, which may be fabricated (hallucinated).", "kind": "fact", "role": "fixed", "fixedReason": "Generation with missing evidence always yields the scripted fabricated answer.", "boundary": "simplified", "misconception": "The model will say it does not know when context is missing.", "source": "Ji et al., 'Survey of Hallucination in Natural Language Generation', ACM Computing Surveys 2023 (arxiv.org/abs/2202.03629)", "dependsOn": [] }
+  ]
+}

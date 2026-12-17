@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Retrieval Run</title>
+<style>
+  :root { --ink:#1b1f2a; --muted:#5d6478; --line:#eedbe4; --bg:#fdf3f7; --card:#fff; --ok:#1a9e5b; --bad:#d64545; --warn:#c98a12; --brand:#d6457a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  body { padding: 12px; min-height: 100dvh; }
+  button { font: inherit; cursor: pointer; }
+  .intro { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
+  .stat small { color: var(--muted); font-weight: 500; margin-right: 6px; }
+  .strike { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bad); margin-left: 3px; vertical-align: -1px; }
+  .strike.on { background: var(--bad); }
+  .query { background: #1b1f2a; color: #fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 16px; }
+  .query small { display: block; color: #f7b6cf; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .world { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 12px; background: linear-gradient(180deg,#fbe9f1,#efe9fb); border-radius: 16px; padding: 12px; }
+  @media (max-width: 700px) { .world { grid-template-columns: 1fr; } }
+  .map { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 50%, #ffffff 0 18%, #fbf2f7 18% 40%, #f5e8f1 40% 70%, #efe0ec 70%); border-radius: 50%; overflow: hidden; }
+  .map .ring { position: absolute; border: 1px dashed #d9b9ca; border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+  .map .ring.spin { animation: spin 30s linear infinite; }
+  @keyframes spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+  .map .q { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 26px; animation: tw 1.6s ease-in-out infinite; }
+  @keyframes tw { 50% { transform: translate(-50%,-50%) scale(1.2); } }
+  .dot { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 44px; border-radius: 50%; border: 3px solid #fff; background: #8f86a8; color: #fff; font-weight: 800; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.15); transition: transform .12s; }
+  .dot:hover { transform: translate(-50%,-50%) scale(1.12); }
+  .dot.on { background: var(--brand); border-color: #1b1f2a; }
+  .legend { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .chunks { display: flex; flex-direction: column; gap: 6px; }
+  .chunk { text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; min-height: 44px; font-size: 13px; }
+  .chunk.on { border-color: var(--brand); background: #fff3f8; }
+  .chunk .id { width: 28px; height: 28px; border-radius: 50%; background: #8f86a8; color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .chunk.on .id { background: var(--brand); }
+  .chunk .tok { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .chunk mark { background: #fff0a8; padding: 0 2px; border-radius: 3px; }
+  .ctx { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 10px; }
+  .ctx .bar { position: relative; height: 16px; border-radius: 8px; background: #f1e6ec; overflow: hidden; margin: 6px 0; display: flex; }
+  .ctx .bar span { height: 100%; border-right: 2px solid #fff; }
+  .ctx .row { display: flex; justify-content: space-between; font-size: 13px; }
+  .go { margin-top: 10px; width: 100%; border: none; border-radius: 12px; padding: 12px; min-height: 48px; background: var(--brand); color: #fff; font-weight: 800; font-size: 15px; }
+  .go.empty { background: #8f86a8; }
+  .warn { color: var(--bad); font-weight: 600; font-size: 13px; }
+  .result { margin-top: 10px; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .result.ok { background: #e8f7ef; border: 1px solid #b6e3c9; } .result.bad { background: #fff0f0; border: 1px solid #f2c0c0; } .result.mid { background: #fff8e8; border: 1px solid #f0d9a5; }
+  .result .ans { font-style: italic; margin-top: 4px; }
+  .overlay { position: fixed; inset: 0; background: rgba(27,31,42,.55); display: grid; place-items: center; padding: 16px; }
+  .end { background: #fff; border-radius: 16px; padding: 22px; max-width: 440px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .end .big { font-size: 40px; } .end .score { font-size: 28px; font-weight: 800; color: #9c2c58; }
+  .end button { margin-top: 12px; border: none; border-radius: 10px; padding: 12px 20px; min-height: 44px; background: #9c2c58; color: #fff; font-weight: 700; }
+  .won .end { border-top: 6px solid var(--ok); } .lost .end { border-top: 6px solid var(--bad); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="ga-kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { mount, rand, shuffle, el } = window.GAKit;
+
+  const ROUNDS = 5;
+  const BUDGET = 600;      // tokens of retrieved context the model can take
+  const MAX_HALLU = 2;
+
+  // role: a = contains the answer, n = semantically near but does not answer,
+  //       k = shares keywords with the question but is about something else, f = unrelated
+  const BANK = [
+    { q: 'How do I rotate the API key for the billing service?', kw: ['api', 'key', 'billing'],
+      right: 'Run `acme secrets rotate billing-api`; the old key keeps working for 24 hours.',
+      wrong: 'Open Billing > API and click "Regenerate key". (No such button exists.)',
+      chunks: [
+        ['Billing service secrets are rotated with `acme secrets rotate billing-api`. The old key stays valid for 24 hours.', 220, 0.89, 'a'],
+        ['All service credentials live in the vault and are encrypted with KMS.', 180, 0.71, 'n'],
+        ['API changelog: the billing API added a key field to invoices in v3.', 160, 0.38, 'k'],
+        ['Billing FAQ: invoices go out on the 1st; your API dashboard shows the key dates.', 200, 0.34, 'k'],
+        ['TLS certificates renew automatically 30 days before they expire.', 240, 0.63, 'n'],
+        ['On-call: page the secondary if the primary does not acknowledge in 5 minutes.', 260, 0.22, 'f'],
+        ['The coffee machine on floor 3 is descaled every Friday.', 120, 0.08, 'f'],
+      ] },
+    { q: 'What is the retention period for production logs?', kw: ['retention', 'production', 'logs'],
+      right: 'Production logs stay 30 days in hot storage, then 1 year in the archive.',
+      wrong: 'Production logs are kept for 90 days. (Made up.)',
+      chunks: [
+        ['Logging policy: production logs are kept 30 days in hot storage, then archived to cold storage for 1 year.', 260, 0.9, 'a'],
+        ['Metrics: Prometheus keeps 15 days locally; long-term metrics go to Thanos.', 220, 0.72, 'n'],
+        ['Log agents forward logs to the central cluster over TLS.', 200, 0.69, 'n'],
+        ['Production readiness: logs, metrics and traces must be on before launch.', 240, 0.41, 'k'],
+        ['Retention offers: production customers who renew get a 10% discount.', 150, 0.29, 'k'],
+        ['Use the blue logo on light backgrounds.', 140, 0.1, 'f'],
+        ['The office is closed on public holidays.', 100, 0.05, 'f'],
+      ] },
+    { q: 'Which region hosts the EU customer database, and how do I fail it over?', kw: ['region', 'eu', 'customer', 'database', 'fail'],
+      right: 'It lives in eu-west-2; run `acme db failover --region eu-west-2`, promote the replica and update DNS.',
+      wrong: 'It is in eu-central-1; fail over from the console. (Wrong region, invented steps.)',
+      chunks: [
+        ['Data residency: EU customer data lives in the eu-west-2 region (London).', 160, 0.82, 'a'],
+        ['Database runbook: fail over with `acme db failover --region <region>`, promote the replica, then update DNS.', 380, 0.8, 'a'],
+        ['US database: primary in us-east-1, replica in us-west-2.', 180, 0.7, 'n'],
+        ['Tier-1 databases target RPO 5 minutes and RTO 1 hour.', 260, 0.66, 'n'],
+        ['EU customer success: contact eu-support for customer database exports.', 200, 0.4, 'k'],
+        ['Region pricing: eu-west-2 compute costs 8% more than us-east-1.', 300, 0.37, 'k'],
+        ['Expenses must be filed within 30 days.', 150, 0.06, 'f'],
+      ] },
+    { q: 'Why does my pod get OOMKilled after the v2 deploy?', kw: ['pod', 'oomkilled', 'v2', 'deploy'],
+      right: 'Exit code 137: the container passed its memory limit. Raise the limit or cut memory use.',
+      wrong: 'The node ran out of disk during the v2 deploy. (Not what OOMKilled means.)',
+      chunks: [
+        ['Troubleshooting OOMKilled: exit code 137 means the container passed its memory limit; raise the limit or reduce memory use.', 300, 0.87, 'a'],
+        ['Resource requests: the scheduler uses requests to pick a node.', 240, 0.74, 'n'],
+        ['Pod lifecycle: Pending, Running, Succeeded or Failed.', 220, 0.68, 'n'],
+        ['v2 release notes: the deploy pipeline now posts to Slack after every deploy.', 180, 0.42, 'k'],
+        ['Pod naming: deploy pods get a random suffix like checkout-7d9f.', 160, 0.36, 'k'],
+        ['Book meeting rooms in the calendar app.', 120, 0.07, 'f'],
+        ['Visitor parking is behind building B.', 100, 0.04, 'f'],
+      ] },
+    { q: 'How fast must I respond to a Sev-1 page?', kw: ['sev-1', 'page', 'respond'],
+      right: 'Acknowledge within 5 minutes; an incident commander is assigned within 15.',
+      wrong: 'Within one business day. (That is the Sev-3 rule, misapplied.)',
+      chunks: [
+        ['Incident severity: Sev-1 pages must be acknowledged within 5 minutes; an incident commander is assigned within 15.', 240, 0.88, 'a'],
+        ['Escalation: unacknowledged pages go to the secondary, then the manager.', 260, 0.76, 'n'],
+        ['Sev-3 tickets are handled in business hours within 3 days.', 160, 0.7, 'n'],
+        ['Sev-1 customer list: these customers get a dedicated Slack channel.', 200, 0.45, 'k'],
+        ['Docs page layout: every page has a Respond button in the top bar.', 120, 0.3, 'k'],
+        ['Laptops are refreshed every three years.', 130, 0.05, 'f'],
+        ['The team offsite is in March.', 110, 0.04, 'f'],
+      ] },
+    { q: 'How do I give a new engineer read-only access to the staging cluster?', kw: ['read-only', 'staging', 'cluster', 'new', 'engineer'],
+      right: 'Bind the built-in view ClusterRole: `kubectl create rolebinding <name>-view --clusterrole=view --user=<email> -n staging`.',
+      wrong: 'Add them to the cluster-admin group. (Far more than read-only.)',
+      chunks: [
+        ['Access control: grant read-only with the view ClusterRole: `kubectl create rolebinding <name>-view --clusterrole=view --user=<email> -n staging`.', 320, 0.86, 'a'],
+        ['Production access needs an approved break-glass ticket.', 180, 0.72, 'n'],
+        ['Onboarding: new engineers get a laptop, SSO and GitHub on day one.', 220, 0.67, 'n'],
+        ['Staging cluster is rebuilt every Sunday; new engineers should not deploy then.', 240, 0.43, 'k'],
+        ['Read-only Fridays: no production changes on Friday afternoons.', 140, 0.35, 'k'],
+        ['Lunch is served at 12:30.', 100, 0.05, 'f'],
+        ['Team photos are on the intranet.', 110, 0.03, 'f'],
+      ] },
+    { q: 'What chunk size should we use when indexing our runbooks?', kw: ['chunk', 'size', 'indexing', 'runbooks'],
+      right: 'About 400-token chunks with 50 tokens of overlap, so each chunk keeps one procedure intact.',
+      wrong: 'One chunk per runbook. (Too big to retrieve precisely.)',
+      chunks: [
+        ['Indexing guide: split runbooks into ~400-token chunks with 50-token overlap so each chunk keeps one procedure intact.', 260, 0.9, 'a'],
+        ['Embeddings: queries and documents must use the same 1024-dimension model.', 240, 0.73, 'n'],
+        ['Vector index: HNSW with M=16 and efConstruction=200.', 220, 0.66, 'n'],
+        ['Runbook size limit: runbooks over 20 pages should be split into separate documents.', 180, 0.48, 'k'],
+        ['Offsite T-shirt sizes: S, M, L, XL.', 90, 0.2, 'k'],
+        ['The release train leaves every second Tuesday.', 200, 0.15, 'f'],
+        ['Recycling goes in the green bins.', 100, 0.04, 'f'],
+      ] },
+    { q: "Where do I find the cost of last month's GPU usage?", kw: ['cost', 'gpu', 'usage', 'month'],
+      right: 'FinOps dashboard > Reports > Accelerators shows GPU spend by team, updated daily.',
+      wrong: 'Ask the GPU vendor for an invoice. (Invented process.)',
+      chunks: [
+        ['Cost reports: GPU spend by team is in the FinOps dashboard under Reports > Accelerators, updated daily.', 240, 0.87, 'a'],
+        ['Budget alerts fire at 80% of the monthly cloud budget.', 160, 0.74, 'n'],
+        ['GPU quotas: each team can request up to 8 A100s in #capacity.', 220, 0.7, 'n'],
+        ["Last month's all-hands: the CEO talked about usage growth.", 200, 0.39, 'k'],
+        ['GPU driver install: use the cost-free open driver package.', 180, 0.33, 'k'],
+        ['The gym discount is on the benefits page.', 100, 0.04, 'f'],
+        ['Write dates as YYYY-MM-DD.', 120, 0.09, 'f'],
+      ] },
+  ];
+  const LETTERS = 'ABCDEFG';
+
+  /* ---------------- rules ---------------- */
+
+  function buildRound(s, qi) {
+    const src = BANK[qi];
+    const order = shuffle(s, src.chunks.map((_, i) => i));
+    const offset = Math.floor(rand(s) * 360);
+    return {
+      qi,
+      chunks: order.map((ci, j) => {
+        const [text, tokens, sim, role] = src.chunks[ci];
+        return { id: LETTERS[j], text, tokens, sim, role, angle: (offset + j * (360 / 7) + Math.floor(rand(s) * 14)) % 360 };
+      }),
+      picked: [],
+    };
+  }
+
+  function init(seed) {
+    const s = { rng: seed >>> 0 || 1, seed, round: 0, hallu: 0, grounded: 0, points: 0, last: null };
+    s.order = shuffle(s, BANK.map((_, i) => i)).slice(0, ROUNDS);
+    s.cur = buildRound(s, s.order[0]);
+    return s;
+  }
+
+  const chunk = (s, id) => s.cur.chunks.find((c) => c.id === id);
+  const used = (s) => s.cur.picked.reduce((t, id) => t + chunk(s, id).tokens, 0);
+
+  function legal(s) {
+    const a = s.cur.chunks.map((c) => ({ id: 'toggle-' + c.id, type: 'toggle', label: (s.cur.picked.includes(c.id) ? 'Remove ' : 'Add ') + 'chunk ' + c.id }));
+    a.push({ id: 'generate', type: 'generate', idle: true, label: 'Generate the answer' });
+    return a;
+  }
+
+  function step(s, id) {
+    if (id.startsWith('toggle-')) {
+      const cid = id.slice(7);
+      const i = s.cur.picked.indexOf(cid);
+      if (i >= 0) s.cur.picked.splice(i, 1); else s.cur.picked.push(cid);
+      return;
+    }
+    // generate: the model only sees what fits in the context window, in the order it was added
+    const kept = []; let t = 0; const cut = [];
+    for (const cid of s.cur.picked) {
+      const c = chunk(s, cid);
+      if (t + c.tokens <= BUDGET) { kept.push(c); t += c.tokens; } else cut.push(c);
+    }
+    const need = s.cur.chunks.filter((c) => c.role === 'a');
+    const have = need.filter((c) => kept.includes(c));
+    const noise = kept.filter((c) => c.role !== 'a').length;
+    const src = BANK[s.cur.qi];
+    let kind, pts;
+    if (have.length === need.length) { kind = 'grounded'; pts = Math.max(10, 30 - noise * 5); s.grounded += 1; }
+    else if (have.length > 0) { kind = 'partial'; pts = 8; }
+    else { kind = 'hallucinated'; pts = 0; s.hallu += 1; }
+    s.points += pts;
+    s.last = { kind, pts, q: src.q, answer: kind === 'hallucinated' ? src.wrong : kind === 'grounded' ? src.right : src.right.split(';')[0] + '… (the rest is missing)',
+               cut: cut.map((c) => c.id), noise, missing: need.filter((c) => !kept.includes(c)).map((c) => c.id) };
+    s.round += 1;
+    if (s.round < ROUNDS && s.hallu < MAX_HALLU) s.cur = buildRound(s, s.order[s.round]);
+  }
+
+  function status(s) {
+    if (s.hallu >= MAX_HALLU) return 'lost';
+    if (s.round >= ROUNDS) return 'won';
+    return 'playing';
+  }
+  function score(s) { return s.points + (status(s) === 'won' ? 20 : 0); }
+  function progress(s) { return (s.grounded + 0.3 * (s.round - s.grounded - s.hallu)) / ROUNDS; }
+  function phase(s) { return 'question-' + (Math.min(s.round, ROUNDS - 1) + 1); }
+  function tags(s, id) {
+    if (id && id.startsWith('toggle-')) {
+      const c = chunk(s, id.slice(7));
+      if (!c || s.cur.picked.includes(c.id)) return [];
+      const t = [];
+      if (c.sim >= 0.75 || c.role === 'a') t.push('K1:follow');
+      else if (c.role === 'k') t.push('K1:violate');
+      if (used(s) + c.tokens > BUDGET) t.push('K2:violate');
+      return t;
+    }
+    if (id === 'generate') {
+      if (!s.cur.picked.length) return ['K1:violate'];
+      return used(s) > BUDGET ? ['K2:violate'] : ['K2:follow'];
+    }
+    return [];
+  }
+  const rules = { init, legal, step, status, progress, tags, phase, score };
+
+  /* ---------------- view ---------------- */
+
+  function highlight(text, kw) {
+    const parts = [];
+    const re = new RegExp('(' + kw.map((k) => k.replace(/[-]/g, '\\-')).join('|') + ')', 'ig');
+    let last = 0, m;
+    while ((m = re.exec(text))) { parts.push(text.slice(last, m.index), el('mark', {}, m[0])); last = m.index + m[0].length; }
+    parts.push(text.slice(last));
+    return parts;
+  }
+
+  mount(rules, (ui) => {
+    const app = document.getElementById('app');
+    ui.draw = (s) => {
+      const st = rules.status(s);
+      const src = BANK[s.cur.qi];
+      const tok = used(s);
+      const kids = [];
+      kids.push(el('p', { class: 'intro' }, 'You are the retriever in a RAG system. The map places each document chunk by embedding similarity: the closer to ⭐ the question, the closer the meaning. Fill the ' + BUDGET + '-token context window with the chunks that answer it, then generate. Matching words can mislead.'));
+      kids.push(el('div', { class: 'hud', 'data-ga-hud': true },
+        el('div', { class: 'stat', 'data-ga-meter': true, 'aria-describedby': 'rnd' }, el('small', {}, 'Question'), el('span', { id: 'rnd' }, Math.min(s.round + 1, ROUNDS) + ' / ' + ROUNDS)),
+        el('div', { class: 'stat' }, el('small', {}, 'Grounded'), String(s.grounded)),
+        el('div', { class: 'stat', 'data-ga-meter': true }, el('small', {}, 'Hallucinations'), ...Array.from({ length: MAX_HALLU }, (_, i) => el('span', { class: 'strike' + (i < s.hallu ? ' on' : '') }))),
+        el('div', { class: 'stat' }, el('small', {}, 'Score'), String(rules.score(s)))));
+      kids.push(el('div', { class: 'query' }, el('small', {}, 'User asks'), src.q));
+
+      const size = 100;
+      const map = el('div', { class: 'map' },
+        el('div', { class: 'ring spin', style: { width: '36%', height: '36%' } }),
+        el('div', { class: 'ring', style: { width: '70%', height: '70%' } }),
+        el('div', { class: 'ring', style: { width: '96%', height: '96%' } }),
+        el('div', { class: 'q', 'aria-hidden': 'true' }, '⭐'),
+        ...s.cur.chunks.map((c) => {
+          const r = (1 - c.sim) * 40 + 5;           // percent of the radius
+          const x = 50 + r * Math.cos((c.angle * Math.PI) / 180), y = 50 + r * Math.sin((c.angle * Math.PI) / 180);
+          const on = s.cur.picked.includes(c.id);
+          return el('button', { class: 'dot' + (on ? ' on' : ''), style: { left: x + '%', top: y + '%' }, 'data-ga-action': st === 'playing' ? 'toggle-' + c.id : null, 'data-ga-world-object': true,
+            'aria-label': (on ? 'Remove' : 'Add') + ' chunk ' + c.id, onclick: () => ui.act('toggle-' + c.id) }, c.id);
+        }));
+
+      const list = el('div', { class: 'chunks' }, ...s.cur.chunks.map((c) => {
+        const on = s.cur.picked.includes(c.id);
+        return el('button', { class: 'chunk' + (on ? ' on' : ''), onclick: () => ui.act('toggle-' + c.id), 'aria-pressed': on ? 'true' : 'false' },
+          el('span', { class: 'id' }, c.id), el('span', {}, ...highlight(c.text, src.kw)),
+          el('span', { class: 'tok' }, c.tokens + ' tok' + (on ? ' · sim ' + c.sim.toFixed(2) : '')));
+      }));
+
+      let ctx = null;
+      if (st === 'playing') {
+        const colors = ['#d6457a', '#7a4fd6', '#2f7de1', '#1a9e5b', '#e0782b', '#c98a12', '#5d6478'];
+        ctx = (el('div', { class: 'ctx', 'data-ga-hud': true },
+          el('div', { class: 'row' }, el('b', {}, 'Context window'), el('span', { 'data-ga-meter': true, style: { color: tok > BUDGET ? 'var(--bad)' : 'inherit' } }, tok + ' / ' + BUDGET + ' tokens')),
+          el('div', { class: 'bar' }, ...s.cur.picked.map((id, i) => el('span', { style: { width: Math.min(100, (chunk(s, id).tokens / BUDGET) * 100) + '%', background: colors[i % colors.length] }, title: id }))),
+          tok > BUDGET ? el('div', { class: 'warn', 'data-ga-warning': true }, 'Over budget: the last chunks you added will be cut off before the model sees them.') : null,
+          el('button', { class: 'go' + (s.cur.picked.length ? '' : ' empty'), 'data-ga-action': 'generate', 'aria-describedby': 'gpv', onclick: () => ui.act('generate') },
+            s.cur.picked.length ? 'Generate answer with ' + s.cur.picked.length + ' chunk' + (s.cur.picked.length > 1 ? 's' : '') : 'Generate with no context (risky)'),
+          el('div', { id: 'gpv', 'data-ga-preview': true, class: 'row', style: { marginTop: '6px', color: 'var(--muted)' } },
+            'Grounded = 30 pts minus 5 per off-topic chunk · No answer chunk = hallucination')));
+      }
+      kids.push(el('div', { class: 'world', 'data-ga-world': true, 'data-ga-art-stage': true, 'data-ga-world-surface': true },
+        el('div', {}, map, el('div', { class: 'legend' }, 'Closer to ⭐ = more similar meaning (cosine similarity)')), el('div', {}, list, ctx)));
+
+      if (s.last) {
+        const L = s.last;
+        kids.push(el('div', { class: 'result ' + (L.kind === 'grounded' ? 'ok' : L.kind === 'partial' ? 'mid' : 'bad'), role: 'status' },
+          el('b', {}, L.kind === 'grounded' ? '✅ Grounded answer (+' + L.pts + ')' : L.kind === 'partial' ? '⚠️ Partial answer (+' + L.pts + ')' : '❌ Hallucination'),
+          ' to "' + L.q + '"',
+          el('div', { class: 'ans' }, '“' + L.answer + '”'),
+          el('div', { class: 'small', style: { fontSize: '12px', color: 'var(--muted)', marginTop: '4px' } },
+            [L.cut.length ? 'Cut off for space: ' + L.cut.join(', ') + '. ' : '', L.missing.length ? 'Missing answer chunk: ' + L.missing.join(', ') + '. ' : '', L.noise ? L.noise + ' off-topic chunk(s) diluted the context.' : ''].join(''))));
+      }
+
+      if (st !== 'playing') {
+        kids.push(el('div', { class: 'overlay ' + st }, el('div', { class: 'end' },
+          el('div', { class: 'big' }, st === 'won' ? '📚' : '🌀'),
+          el('h2', {}, st === 'won' ? 'Answers grounded' : 'The model made things up'),
+          st === 'lost' ? el('p', { 'data-ga-cause': true }, 'Two answers had no supporting chunk in the context. Pick chunks close to the question on the map, not the ones that just share its words.')
+            : el('p', {}, s.grounded + ' of ' + ROUNDS + ' answers were fully grounded in retrieved documents.'),
+          el('div', { class: 'score' }, rules.score(s) + ' pts'),
+          el('button', { onclick: () => ui.restart() }, 'Play again'))));
+      }
+      app.replaceChildren(...kids);
+    };
+  });
+})();
+</script>
+</body>
+</html>

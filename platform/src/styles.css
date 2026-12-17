@@ -189,3 +189,7 @@ a.card:hover { text-decoration: none; box-shadow: 0 4px 16px rgba(20, 30, 60, 0.
 .skills-box summary { cursor: pointer; font-weight: 600; }
 .skills-box ul { margin: 8px 0 4px; padding-left: 20px; }
 .skills-box li { margin: 3px 0; }
+
+/* Game-Anything games run in an iframe that resizes to fit its content */
+.ga-frame-wrap { margin-top: 8px; }
+.ga-frame { display: block; width: 100%; border: 0; border-radius: 12px; background: #fff; }
