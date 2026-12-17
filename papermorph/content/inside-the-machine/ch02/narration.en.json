@@ -1,0 +1,19 @@
+{
+  "engine": "kokoro",
+  "voice": "am_michael",
+  "rate": "-4%",
+  "beats": {
+    "intro": "Lesson two. [[sub]]How a row of bits becomes a number, and where numbers go wrong.",
+    "binary": "Each bit in a byte has a place value. [[places]]From the right: one, two, four, eight, and so on, doubling up to one hundred twenty-eight. [[on]]To read a byte, add the places whose bit is one. [[sum]]Eight plus four plus one makes thirteen. [[hex]]Long rows of bits are hard to read, so we group them in fours. Each group of four is one hexadecimal digit, from zero to F. [[hexv]]Thirteen is the single digit D.",
+    "signed": "So far every bit counted upward. That is called unsigned. [[all]]Turn all eight bits on and you get two hundred fifty-five. [[twos]]To store negative numbers, computers use two's complement. [[top]]The top bit gets a negative weight: minus one hundred twenty-eight. [[minus]]Now the same eight ones mean minus one hundred twenty-eight, plus one hundred twenty-seven, which is minus one. [[same]]Same bits, two meanings. The type in your program decides which one.",
+    "q1": "Quick check. Read this byte as an unsigned number.",
+    "wrap8": "A fixed number of bits can only hold so many values. [[up]]Count up in an unsigned byte. [[top]]At two hundred fifty-five every bit is one. [[over]]Add one more, and the carry falls off the left end. The byte wraps around to zero. [[sgn]]A signed byte wraps too: one hundred twenty-seven plus one becomes minus one hundred twenty-eight. [[real]]Real systems hit this. A thirty-two bit counter of milliseconds wraps after about forty-nine days. Servers that never restart have crashed exactly then.",
+    "endian": "Most numbers need more than one byte. [[word]]A thirty-two bit integer takes four bytes, and memory stores them at four addresses in a row. [[little]]Most processors today are little endian: the lowest byte goes at the lowest address. [[big]]Network protocols send the highest byte first, called big endian, or network byte order. [[swap]]So code that talks to the network converts between the two.",
+    "q2": "Quick check. Add these two signed bytes.",
+    "float": "Fractions are stored as floating point numbers, a binary form of scientific notation. [[approx]]Most decimal fractions have no exact binary form, just as one third has no exact decimal form. [[sum]]So zero point one plus zero point two is not exactly zero point three. [[money]]That is why money is usually counted in whole cents, with integers.",
+    "wrap": "To sum up. [[w1]]A byte's value is the sum of the places whose bit is one, and hex writes four bits as one digit. [[w2]]In two's complement the top bit has a negative weight. [[w3]]Fixed-size integers wrap around when they overflow. [[w4]]Byte order and floating point rounding matter when data leaves your program. [[end]]Now try the lesson practice.",
+    "final1": "Lesson practice. Work out these values.",
+    "final2": "One more. A counter misbehaves in production.",
+    "finish": "Well done. That is the end of lesson two."
+  }
+}

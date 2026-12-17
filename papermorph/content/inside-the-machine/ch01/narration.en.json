@@ -1,0 +1,18 @@
+{
+  "engine": "kokoro",
+  "voice": "am_michael",
+  "rate": "-4%",
+  "beats": {
+    "intro": "Lesson one. [[sub]]How the text you type becomes a program the machine can run.",
+    "bits": "Everything in a computer is stored as bits, ones and zeros. [[byte]]Eight bits make a byte. [[ctx]]But a byte has no meaning on its own. [[asA]]Read as text, this one is the letter A. [[as65]]Read as a number, it is sixty-five. [[asOp]]Read by the processor, it could be part of an instruction. [[rule]]The bits are the same. The context decides what they mean.",
+    "pipe": "Now take a small program, {{greet.c|greet dot c}}. To the computer it is just a file of text characters. [[pre]]First, the preprocessor pastes in the header files it asks for. [[cc]]The compiler then translates C into assembly, a readable list of machine steps. [[as]]The assembler turns those steps into binary machine code, an object file. [[ld]]Finally, the linker joins that object file with library code, like the function that prints text, [[exe]]and writes one executable file you can run.",
+    "q1": "Quick check. Which stage brought in the library's code?",
+    "link": "Why does the linker matter so much? [[sym]]Each object file lists the names it defines and the names it only uses. [[need]]{{greet.o|Greet dot o}} defines main, but it only calls {{printf|print f}}. [[lib]]The library defines {{printf|print f}}. [[res]]The linker matches every use to exactly one definition. [[dyn]]With dynamic linking, that match is finished at run time, when the program starts and a shared library is loaded. [[err]]If no definition exists anywhere, you get the famous error: undefined reference.",
+    "run": "Now you type the program's name in a shell. [[load]]The loader copies its code and data from the disk into main memory. [[fetch]]The processor then fetches instructions from memory, one after another, and runs them. [[out]]The greeting travels to the display. [[slow]]Notice how much copying there is. Moving data between disk, memory and processor costs far more time than the work itself, which is why caches exist. That is a later lesson.",
+    "q2": "Quick check. A build fails with an error. Which stage reported it?",
+    "wrap": "To sum up. [[w1]]Bits only mean something in context. [[w2]]A build is a pipeline: preprocess, compile, assemble, link. [[w3]]The linker connects uses of a name to its definition, at build time or at start-up. [[w4]]Running a program means copying it from disk into memory, then fetching instructions. [[end]]Now try the lesson practice.",
+    "final1": "Lesson practice. Match each file to what it contains.",
+    "final2": "One more. A program that built fine will not start on a new server.",
+    "finish": "Well done. That is the end of lesson one."
+  }
+}

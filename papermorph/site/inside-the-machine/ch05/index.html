@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processes, system calls and signals</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/machine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 5, title: 'Processes, system calls and signals', minutes: 4, language: 'en', next: '../ch06/' };
+
+const BEATS = [
+  ['intro', 'Processes', (m, D) => {
+    titleCard(m, D, 'Inside the Machine · Lesson 5', 'Processes, system calls and signals', 'how one machine runs many programs, and how they talk to the kernel');
+    credit(scene, .6, D);
+  }],
+  ['proc', 'Context switches', (m) => {
+    const p = panel(0);
+    const A = box(p, 500, 250, 340, 130, 'process A', HUE.proc, { size: 32, sub: 'my CPU · my memory', s: .8 });
+    const B = box(p, 1100, 250, 340, 130, 'process B', HUE.mem, { size: 32, sub: 'my CPU · my memory', s: .8 });
+    pop(A, .2); pop(B, .4);
+    pulse(A, m('illusion'), 1.08); pulse(B, m('illusion') + .4, 1.08);
+    say(p, 'one CPU core, over time \u2192', 220, 450, m('slices'), { size: 26, fill: COL.dim, anchor: 'start' });
+    const seq = ['A', 'B', 'A', 'B', 'A'];
+    seq.forEach((s, i) => {
+      const x = 220 + i * 240, c = s === 'A' ? HUE.proc : HUE.mem;
+      const g = G(p, { o: 0 });
+      mk('rect', { x, y: 480, width: 210, height: 70, rx: 8, fill: c + '55', stroke: c, 'stroke-width': 2 }, g);
+      T(g, s, { x: x + 105, y: 528, size: 32, anchor: 'middle', weight: 700 });
+      show(g, m('slices') + i * .35);
+      if (i < 4) {
+        const k = mk('rect', { x: x + 212, y: 480, width: 26, height: 70, rx: 4, fill: HUE.os }, p);
+        put(k, { o: 0 }); show(k, m('switch') + i * .2);
+      }
+    });
+    say(p, 'kernel: save A\u2019s registers \u00b7 load B\u2019s', 800, 620, m('switch') + .3, { size: 30, fill: HUE.os, weight: 600 });
+    say(p, 'a slice lasts a few milliseconds, so everything seems to run at once', 800, 740, m('fast'), { size: 30, fill: COL.task, weight: 600 });
+  }],
+  ['kernel', 'Exceptions and system calls', (m) => {
+    const p = panel(0);
+    const top = G(p, { o: 0 });
+    mk('rect', { x: 120, y: 140, width: 1360, height: 230, rx: 16, fill: HUE.proc + '14', stroke: HUE.proc + '66' }, top);
+    T(top, 'user mode: your programs', { x: 150, y: 180, size: 26, fill: HUE.proc, weight: 600 });
+    mk('rect', { x: 120, y: 390, width: 1360, height: 200, rx: 16, fill: HUE.os + '1c', stroke: HUE.os + '88' }, top);
+    T(top, 'kernel mode: the operating system', { x: 1450, y: 430, size: 26, fill: HUE.os, weight: 600, anchor: 'end' });
+    show(top, .2);
+    const prog = box(p, 420, 280, 260, 80, 'app', HUE.proc, { size: 28 }); show(prog, .4);
+    const d = arr(p, 400, 322, 400, 470, HUE.os), u = arr(p, 460, 470, 460, 322, COL.good);
+    drawArr(d, m('syscall'), .5); drawArr(u, m('syscall') + 2.2, .5);
+    say(p, 'read(fd, buf, n)', 600, 300, m('syscall') + .2, { size: 26, fill: COL.chalk, mono: true, anchor: 'start' });
+    say(p, 'trap \u2193 kernel does the work \u2191 return', 600, 500, m('syscall') + 1, { size: 26, fill: HUE.os, anchor: 'start' });
+    const kinds = [['interrupt', 'from a device (timer, NIC)', HUE.net, 'intr'], ['trap', 'on purpose: a system call', HUE.os, 'trap'], ['fault', 'an error the kernel may fix', HUE.cpu, 'fault'], ['abort', 'an error it cannot fix', COL.bad, 'abort']];
+    say(p, 'four kinds of exception', 800, 650, m('kinds'), { size: 28, fill: COL.dim, weight: 600 });
+    kinds.forEach(([k, sub, c, mark], i) => {
+      const b = box(p, 290 + i * 340, 750, 310, 100, k, c, { size: 30, sub, s: .7 });
+      pop(b, m(mark));
+    });
+  }],
+  ['q1', 'Quick check', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-exc', prompt: ['Sort each event into its kind of exception.'],
+    build: grid([
+      { parts: ['the timer chip ticks'], ans: ['i'], why: 'A device signalled the CPU: an interrupt.' },
+      { parts: ['a program calls read()'], ans: ['t'], why: 'A deliberate request to the kernel: a trap.' },
+      { parts: ['a program touches a page that is on disk'], ans: ['f'], why: 'A page fault: the kernel loads the page and retries.' },
+      { parts: ['memory hardware reports an uncorrectable error'], ans: ['a'], why: 'Nothing can be repaired: an abort.' },
+    ], [['i', 'interrupt'], ['t', 'trap'], ['f', 'fault'], ['a', 'abort']], { multi: false, text: true }),
+  }], done) }],
+  ['fork', 'fork, exec, wait', (m) => {
+    const p = panel(0);
+    const sh = box(p, 600, 220, 300, 100, 'bash', HUE.proc, { size: 34, mono: true, sub: 'PID 1000', s: .8 });
+    pop(sh, .2);
+    const child = box(p, 1100, 520, 300, 100, 'bash', HUE.proc, { size: 34, mono: true, sub: 'PID 1234', s: .8 });
+    const ls = box(p, 1100, 520, 300, 100, 'ls', HUE.net, { size: 34, mono: true, sub: 'PID 1234', s: .8 });
+    pop(child, m('forkc') + .3);
+    const a = arr(p, 760, 230, 1060, 465, HUE.os); drawArr(a, m('forkc'), .6);
+    say(p, 'fork()', 930, 320, m('forkc'), { size: 28, fill: HUE.os, mono: true, anchor: 'start' });
+    say(p, 'returns 1234 (the child\u2019s PID)', 600, 320, m('twice'), { size: 26, fill: COL.task, mono: true });
+    say(p, 'returns 0', 1100, 610, m('twice') + .8, { size: 26, fill: COL.task, mono: true });
+    hide(child, m('exec'), .3); pop(ls, m('exec') + .2);
+    say(p, 'exec("ls"): same process, new program', 1100, 660, m('exec') + .3, { size: 24, fill: HUE.net });
+    say(p, 'wait() \u2192 exit status 0', 600, 420, m('wait'), { size: 28, fill: COL.good, mono: true });
+    tw(ls, { o: .35 }, m('zombie'), .4);
+    say(p, 'exited, never waited for: zombie <defunct>', 1100, 720, m('zombie'), { size: 26, fill: COL.bad });
+  }],
+  ['fds', 'File descriptors', (m) => {
+    const p = panel(0);
+    say(p, 'descriptor table of one process', 560, 170, .2, { size: 26, fill: COL.dim, weight: 600 });
+    const rows = [['0', 'stdin', 'keyboard', 'std'], ['1', 'stdout', 'terminal', 'std'], ['2', 'stderr', 'terminal', 'std'], ['3', '', 'data.txt', 'open'], ['4', '', 'socket', 'all'], ['5', '', 'pipe', 'all']];
+    rows.forEach(([n, name, to, mark], i) => {
+      const y = 210 + i * 90, g = G(p, { o: 0 });
+      mk('rect', { x: 320, y, width: 90, height: 70, rx: 8, fill: HUE.os + '22', stroke: HUE.os, 'stroke-width': 2 }, g);
+      T(g, n, { x: 365, y: y + 47, size: 34, anchor: 'middle', font: MONO, weight: 700 });
+      T(g, name, { x: 430, y: y + 46, size: 26, fill: COL.dim, font: MONO });
+      const tgt = G(g);
+      if (!(n === '1')) T(tgt, '\u2192 ' + to, { x: 620, y: y + 46, size: 30, font: MONO, fill: to === 'socket' ? HUE.net : COL.chalk });
+      show(g, mark === 'std' ? m('std') + i * .4 : m(mark) + (n === '5' ? .5 : 0));
+    });
+    const term = code(p, '\u2192 terminal', 620, 346, { size: 30, o: 0 }), file = code(p, '\u2192 out.txt', 620, 346, { size: 30, fill: COL.task, weight: 700 });
+    show(term, m('std') + .4); hide(term, m('redir') + 1, .3); show(file, m('redir') + 1.2);
+    say(p, '$ ls > out.txt', 1180, 346, m('redir'), { size: 34, fill: COL.good, mono: true });
+    say(p, 'the shell points fd 1 at the file, then calls exec', 1180, 400, m('redir') + .6, { size: 24, fill: COL.dim });
+    say(p, 'sockets and pipes are descriptors too', 1180, 620, m('all') + .6, { size: 28, fill: COL.task, weight: 600 });
+  }],
+  ['signals', 'Signals', (m) => {
+    const p = panel(0);
+    const pr = box(p, 800, 360, 340, 140, 'process', HUE.proc, { size: 34, s: .8 });
+    pop(pr, .2);
+    const s1 = arr(p, 260, 220, 620, 320, HUE.cpu); drawArr(s1, m('ctrlc'), .5);
+    say(p, 'Ctrl+C \u2192 SIGINT', 260, 190, m('ctrlc'), { size: 30, fill: HUE.cpu, mono: true, anchor: 'start' });
+    const s2 = arr(p, 1340, 220, 980, 320, HUE.os); drawArr(s2, m('term'), .5);
+    say(p, 'SIGTERM: please stop', 1340, 190, m('term'), { size: 30, fill: HUE.os, mono: true, anchor: 'end' });
+    say(p, 'handler: flush, close, exit', 1180, 470, m('term') + 1, { size: 26, fill: COL.good, mono: true });
+    const s3 = arr(p, 800, 640, 800, 440, COL.bad); drawArr(s3, m('kill'), .5);
+    say(p, 'SIGKILL: cannot be caught', 800, 675, m('kill'), { size: 30, fill: COL.bad, mono: true });
+    const x = path(p, 'M650 300L950 420M950 300L650 420', { stroke: COL.bad, 'stroke-width': 8 }, { d: 0 }); draw(x, m('kill') + .7, .4);
+    const tl = G(p, { o: 0 });
+    path(tl, 'M300 760H1300', { stroke: COL.dim, 'stroke-width': 3 });
+    T(tl, 'docker stop:  SIGTERM', { x: 300, y: 745, size: 24, font: MONO, fill: HUE.os });
+    T(tl, 'grace period (10 s by default)', { x: 800, y: 795, size: 22, fill: COL.dim, anchor: 'middle' });
+    T(tl, 'SIGKILL', { x: 1300, y: 745, size: 24, font: MONO, fill: COL.bad, anchor: 'end' });
+    show(tl, m('docker'));
+  }],
+  ['q2', 'Quick check', () => {
+    const p = panel(0);
+    code(p, 'pid_t pid = fork();', 560, 240, { size: 34, o: 1 });
+    code(p, 'if (pid == 0) { /* \u2026 */ }', 560, 300, { size: 34, o: 1 });
+  }, { ask: done => quiz(WIDE(), [{
+    id: 'c-fork', prompt: ['In which process does fork() return 0?'],
+    build: choice([['the parent'], ['the new child'], ['both'], ['neither: 0 means it failed']], 1,
+      'Right. The child gets 0; the parent gets the child\u2019s PID. That is how each knows which one it is.',
+      ['The parent gets the child\u2019s process ID, a positive number.', null, 'They get different values, which is the whole point.', 'Failure is \u22121, and then no child exists.']),
+  }], done) }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    takeaways(p, m, [['Context switches share one core among many processes.', 'w1'], ['System calls, interrupts, faults, aborts all enter the kernel.', 'w2'],
+      ['fork copies, exec replaces, wait collects.', 'w3'], ['Descriptors do I/O; signals do control.', 'w4']]);
+  }],
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-pipe', prompt: ['You type ', $m('cat app.log | grep error | wc -l'), '. How many child processes does the shell fork?'],
+    build: blanks([{ parts: ['children = ', { box: '3' }], why: 'One per command in the pipeline: cat, grep and wc, joined by pipes (file descriptors).', hint: 'Each program in the pipeline runs in its own process.' }]),
+  }], done, 'Lesson practice · set 1 of 2') }],
+  ['final2', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-sigterm', prompt: ['Every ', $m('docker stop'), ' of your container takes exactly 10 seconds, and the app never writes its shutdown log line. Why?'],
+    build: choice([['the disk is slow'], ['the image is too large'], ['the app ignores SIGTERM, so Docker waits, then sends SIGKILL'], ['SIGKILL is being caught']], 2,
+      'Right. Handle SIGTERM (or run under an init that forwards it) so the app can finish requests and exit before the grace period ends.',
+      ['Exactly 10 s every time is the grace period, not disk speed.',
+        'Image size affects pulling, not stopping.',
+        null,
+        'SIGKILL cannot be caught by any process.']),
+  }], done, 'Lesson practice · set 2 of 2') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+ "engine": "kokoro",
+ "voice": "am_michael",
+ "rate": "-4%",
+ "beats": {
+  "intro": "Lesson three. [[sub]]What the processor actually does, billions of times a second.",
+  "loop": "A processor runs one simple loop. [[pc]]A register called the program counter holds the address of the next instruction. [[fetch]]Fetch: read the instruction at that address from memory. [[decode]]Decode: work out what it asks for. [[exec]]Execute: do it, here adding two registers. [[next]]Then move the program counter on, and go again. [[jump]]A jump instruction simply writes a new address into the program counter. That is how loops and if statements work.",
+  "regs": "Registers are a handful of tiny storage slots inside the processor itself. [[fast]]They are the fastest place to keep a value, so the compiler keeps busy variables there. [[stack]]When a function calls another, the processor needs to remember where to come back to. [[call]]A call instruction pushes the return address onto the stack, a region of memory that grows downward. [[frame]]The called function adds its own local variables below it, in its stack frame. [[ret]]On return, the frame is dropped and the address is popped back into the program counter.",
+  "q1": "Quick check. What does the program counter hold?",
+  "pipe": "Doing each instruction from start to finish before the next would waste most of the chip. [[stages]]So processors split the work into stages, like a laundry with a washer, a dryer and a folding table. [[overlap]]While one instruction executes, the next is being decoded, and the one after that fetched. [[count]]With five stages, five instructions finish in nine cycles instead of twenty-five. [[steady]]Once the pipeline is full, one instruction completes every cycle.",
+  "branch": "There is a catch. [[guess]]At an if statement, the processor does not yet know which way the program will go, so it guesses, and keeps fetching. [[wrong]]When the guess is wrong, the half-finished work is thrown away, and many cycles are lost. [[sorted]]That is why the same loop can run several times faster over sorted data: the branches become easy to predict.",
+  "q2": "Quick check. Count the cycles.",
+  "wrap": "To sum up. [[w1]]The processor fetches, decodes and executes, guided by the program counter. [[w2]]Registers are the fastest storage, and the stack keeps return addresses and local variables. [[w3]]Pipelining overlaps instructions so one can finish every cycle. [[w4]]Wrong branch guesses empty the pipeline and cost time. [[end]]Now try the lesson practice.",
+  "final1": "Lesson practice. Put the stack events in order.",
+  "final2": "One more. Which loop runs faster?",
+  "finish": "Well done. That is the end of lesson three."
+ }
+}

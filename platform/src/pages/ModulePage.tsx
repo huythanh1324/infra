@@ -10,6 +10,7 @@ import { GA_GAMES } from '../games/gaGames';
 import { shuffle } from '../games/common';
 import { LABS } from '../labs';
 import { BookmarkButton } from '../components/learning/BookmarkButton';
+import { BookLessons } from '../components/learning/BookLessons';
 import { TopicCard } from '../components/learning/TopicCard';
 import { ReadingProgress, TableOfContents, type TocItem } from '../components/learning/TableOfContents';
 import { Callout } from '../components/common/Callout';
@@ -94,6 +95,7 @@ export function ModulePage() {
   const toc = useMemo<TocItem[]>(
     () => [
       { id: 'key-ideas', label: 'Key ideas' },
+      ...(found?.module.lessons?.length ? [{ id: 'watch', label: 'Animated lessons' }] : []),
       { id: 'check', label: 'Check yourself' },
       ...(found && LABS[found.module.id] ? [{ id: 'lab', label: '3D lab' }] : []),
       { id: 'game', label: 'Game' },
@@ -200,6 +202,8 @@ export function ModulePage() {
             <span className="muted small">{passed ? `${levelLabel} level completed.` : 'Read the key ideas and pass the quiz to complete this level.'}</span>
           </div>
         </section>
+
+        {module.lessons && <BookLessons key={module.id} lessons={module.lessons} />}
 
         <section id="check" className="article-section">
           <h2>Check yourself</h2>

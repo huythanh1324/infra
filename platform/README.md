@@ -40,6 +40,7 @@ The site is a static Vite + React + TypeScript app using hash routing, so `dist/
 | `src/pages/` | Dashboard (`HomePage`), Explore, track, topic (`ModulePage`), paths, bookmarks, progress and settings pages |
 | `src/components/` | `layout/` (sidebar, header, mobile drawer), `common/` (search, breadcrumb, callouts, code blocks), `learning/` (topic and path cards, table of contents), `ui/` |
 | `src/styles/` | `tokens.css` (type, spacing, radius), `themes.css` (light and dark colour tokens), `globals.css` (shell and shared components); `src/styles.css` has page, quiz, game and lab styles |
+| `src/data/books.ts` | Animated lesson books made with Papermorph (`../papermorph/site/`), copied to `public/books/` before dev and build; modules link to chapters through `lessons` |
 | `src/data/categories.ts` | The sidebar categories that group the tracks, and reading-time estimates |
 | `src/progress.ts` | XP, ranks and progress saved in localStorage |
 | `src/workspace.ts` | Bookmarks, recently opened topics and display preferences saved in localStorage |

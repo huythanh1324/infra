@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the CPU</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/machine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 3, title: 'Inside the CPU', minutes: 4, language: 'en', next: '../ch04/' };
+
+const PROG = ['load  r1, [x]', 'add   r1, r2', 'store r1, [y]', 'jmp   0x400'];
+const ADDR = ['0x400', '0x404', '0x408', '0x40c'];
+const STG = [['F', 'fetch', HUE.mem], ['D', 'decode', HUE.os], ['E', 'execute', HUE.cpu], ['M', 'memory', HUE.disk], ['W', 'write back', HUE.net]];
+
+// a register readout: label and a set of values, each shown between marks
+function reg(p, x, y, label, colr) {
+  const g = G(p);
+  T(g, label, { x, y, size: 26, fill: COL.dim, anchor: 'end', weight: 600 });
+  mk('rect', { x: x + 16, y: y - 36, width: 230, height: 50, rx: 8, fill: colr + '22', stroke: colr, 'stroke-width': 2 }, g);
+  return (vals) => vals.forEach(([v, t0, t1]) => {
+    const e = code(p, v, x + 131, y, { size: 28, anchor: 'middle', weight: 600 });
+    show(e, t0, .25); if (t1 != null) hide(e, t1, .2);
+  });
+}
+
+const BEATS = [
+  ['intro', 'Inside the CPU', (m, D) => {
+    titleCard(m, D, 'Inside the Machine · Lesson 3', 'Inside the CPU', 'what the processor does, billions of times a second');
+    credit(scene, .6, D);
+  }],
+  ['loop', 'Fetch, decode, execute', (m) => {
+    const p = panel(0);
+    say(p, 'memory', 440, 190, .2, { size: 26, fill: HUE.mem, weight: 600 });
+    const mem = memCol(p, 260, 220, PROG, { w: 360, ch: 70, addrs: ADDR, size: 28 });
+    show(mem.g, .2);
+    const cpu = box(p, 1120, 420, 600, 440, '', HUE.cpu, { o: 0 });
+    T(cpu, 'processor', { x: 0, y: -180, size: 30, anchor: 'middle', weight: 700, fill: HUE.cpu });
+    show(cpu, .3);
+    const pc = reg(p, 1000, 300, 'PC', HUE.cpu), ir = reg(p, 1000, 390, 'instruction', HUE.os);
+    const r1 = reg(p, 1000, 480, 'r1', COL.chalk), r2 = reg(p, 1000, 570, 'r2', COL.chalk);
+    pc([['0x404', .3, m('next')], ['0x408', m('next'), m('jump')], ['0x400', m('jump')]]);
+    r1([['5', .3, m('exec') + .4], ['12', m('exec') + .4]]);
+    r2([['7', .3]]);
+    ir([['add r1, r2', m('fetch') + .7, m('jump')], ['jmp 0x400', m('jump')]]);
+    // highlight of the row the PC points at
+    const hl = mk('rect', { x: 252, y: 286, width: 376, height: 70, rx: 10, fill: 'none', stroke: COL.task, 'stroke-width': 4 }, p);
+    put(hl, { o: 0 }); show(hl, m('pc')); tw(hl, { y: 70 }, m('next'), .4); tw(hl, { y: 140 }, m('jump') - .6, .3); tw(hl, { y: -70 }, m('jump') + .6, .5);
+    const a = arr(p, 870, 300, 650, 320, COL.task); drawArr(a, m('pc'), .5);
+    const tok = code(p, 'add   r1, r2', 440, 334, { size: 28, fill: HUE.os, anchor: 'middle', weight: 700 });
+    show(tok, m('fetch'), .2); tw(tok, { x: 1131, y: 390 }, m('fetch') + .1, .7); hide(tok, m('fetch') + .8, .1);
+    const steps = [['fetch', 'fetch', HUE.mem], ['decode', 'decode', HUE.os], ['execute', 'exec', HUE.cpu]];
+    steps.forEach(([s, mark, c], i) => {
+      const t = say(p, s, 960 + i * 160, 690, .4, { size: 28, fill: COL.faint, weight: 700 });
+      tw(t, { c_fill: c }, m(mark), .2); pulse(t, m(mark), 1.25);
+    });
+    say(p, 'r1 \u2190 r1 + r2', 1120, 760, m('decode') + .3, { size: 28, fill: HUE.os, mono: true });
+    const back = path(p, 'M628 465C720 465 720 255 628 255', { stroke: COL.task, 'stroke-width': 3.5 }, { d: 0 });
+    draw(back, m('jump') + .6, .6);
+    say(p, 'a jump writes a new address into the PC', 440, 560, m('jump') + 1, { size: 28, fill: COL.task, weight: 600 });
+  }],
+  ['regs', 'Registers and the stack', (m) => {
+    const p = panel(0);
+    const cpu = box(p, 380, 400, 480, 400, '', HUE.cpu, { o: 0 });
+    T(cpu, 'registers (inside the CPU)', { x: 0, y: -160, size: 26, anchor: 'middle', weight: 700, fill: HUE.cpu });
+    ['rax', 'rbx', 'rcx', 'rdx', 'rsi', 'rdi', 'rsp', 'rip'].forEach((r, i) => {
+      const x = -150 + (i % 4) * 100, y = -90 + Math.floor(i / 4) * 90;
+      mk('rect', { x: x - 42, y: y - 30, width: 84, height: 54, rx: 6, fill: HUE.cpu + '22', stroke: HUE.cpu, 'stroke-width': 2 }, cpu);
+      T(cpu, r, { x, y: y + 8, size: 22, anchor: 'middle', font: MONO });
+    });
+    T(cpu, '< 1 ns', { x: 0, y: 140, size: 30, anchor: 'middle', fill: COL.good, weight: 700 });
+    show(cpu, .2);
+    pulse(cpu, m('fast'), 1.06);
+    say(p, 'the stack (memory, grows down \u2193)', 1150, 180, m('stack'), { size: 26, fill: HUE.mem, weight: 600 });
+    const slot = (y, txt, colr, t0) => { const g = box(p, 1150, y, 420, 64, txt, colr, { size: 26, mono: true, s: .8 }); pop(g, t0); return g; };
+    slot(240, 'caller\u2019s frame', COL.faint, m('stack') + .3);
+    const ra = slot(310, 'return address 0x40a1', COL.task, m('call'));
+    const l1 = slot(380, 'local: total', HUE.mem, m('frame')), l2 = slot(450, 'local: i', HUE.mem, m('frame') + .4);
+    say(p, 'call', 880, 316, m('call'), { size: 26, fill: COL.task, weight: 700 });
+    hide(l1, m('ret'), .4); hide(l2, m('ret'), .4);
+    tw(ra, { x: 530, y: 400 }, m('ret') + .8, .9);
+    tw(ra, { s: .6, o: 0 }, m('ret') + 1.7, .4);
+    say(p, 'ret: address \u2192 PC (rip)', 1150, 640, m('ret') + .5, { size: 28, fill: COL.task, weight: 600 });
+  }],
+  ['q1', 'Quick check', () => {
+    const p = panel(0);
+    const mem = memCol(p, 620, 180, PROG, { w: 360, ch: 70, addrs: ADDR, size: 28, o: 1 });
+    code(p, 'PC = 0x404', 1100, 260, { size: 34, fill: HUE.cpu, o: 1, weight: 700 });
+  }, { ask: done => quiz(WIDE(), [{
+    id: 'c-pc', prompt: ['What does the program counter hold?'],
+    build: choice([['the result of the last addition'], ['the address of the next instruction'], ['how many instructions have run'], ['the top of the stack']], 1,
+      'Right. The PC points at the instruction to fetch next; a jump changes where it points.',
+      ['Results go in general registers such as r1.', null, 'Despite the name, it does not count: it holds an address.', 'The stack pointer, rsp, tracks the top of the stack.']),
+  }], done) }],
+  ['pipe', 'Pipelining', (m) => {
+    const p = panel(0);
+    const cw = 110, ch = 62, x0 = 380, y0 = 230;
+    STG.forEach(([k, name, c], i) => {
+      const g = G(p, { o: 0 });
+      mk('rect', { x: 290 + i * 210, y: 130, width: 40, height: 40, rx: 6, fill: c + '55', stroke: c }, g);
+      T(g, k, { x: 310 + i * 210, y: 160, size: 24, anchor: 'middle', font: MONO, weight: 700 });
+      T(g, name, { x: 342 + i * 210, y: 160, size: 24, fill: COL.dim });
+      show(g, m('stages') + i * .2);
+    });
+    const hdr = G(p, { o: 0 });
+    for (let c = 0; c < 9; c++) T(hdr, String(c + 1), { x: x0 + c * cw + cw / 2, y: y0 - 14, size: 22, fill: COL.dim, anchor: 'middle', font: MONO });
+    T(hdr, 'cycle \u2192', { x: x0 - 20, y: y0 - 14, size: 22, fill: COL.dim, anchor: 'end' });
+    show(hdr, m('stages'));
+    for (let r = 0; r < 5; r++) {
+      const lab = say(p, 'instr ' + (r + 1), x0 - 20, y0 + r * (ch + 10) + 42, m('overlap') - .3, { size: 24, fill: COL.dim, anchor: 'end', mono: true });
+      STG.forEach(([k, , c], s) => {
+        const col = r + s, g = G(p, { o: 0 });
+        mk('rect', { x: x0 + col * cw + 4, y: y0 + r * (ch + 10), width: cw - 8, height: ch, rx: 8, fill: c + '55', stroke: c, 'stroke-width': 2 }, g);
+        T(g, k, { x: x0 + col * cw + cw / 2, y: y0 + r * (ch + 10) + 42, size: 28, anchor: 'middle', font: MONO, weight: 700 });
+        show(g, m('overlap') + col * .45, .2);
+      });
+    }
+    say(p, '5 instructions \u00b7 9 cycles (not 25)', 800, 660, m('count'), { size: 36, fill: COL.task, weight: 700 });
+    const col5 = mk('rect', { x: x0 + 4 * cw, y: y0 - 6, width: cw, height: 5 * (ch + 10) + 2, rx: 10, fill: 'none', stroke: COL.good, 'stroke-width': 4 }, p);
+    put(col5, { o: 0 }); show(col5, m('steady'));
+    say(p, 'pipeline full: one instruction finishes every cycle', 800, 740, m('steady') + .3, { size: 30, fill: COL.good });
+  }],
+  ['branch', 'Branch prediction', (m) => {
+    const p = panel(0);
+    code(p, 'if (x >= 128) sum += x;', 800, 170, { size: 36, anchor: 'middle', o: 0 });
+    show(p.lastChild, .2);
+    path(p, 'M300 400H700', { stroke: COL.dim, 'stroke-width': 6 });
+    const up = path(p, 'M700 400C800 400 850 300 1000 300H1300', { stroke: COL.dim, 'stroke-width': 6 });
+    const dn = path(p, 'M700 400C800 400 850 500 1000 500H1300', { stroke: COL.dim, 'stroke-width': 6 });
+    say(p, 'taken', 1340, 308, .4, { size: 24, fill: COL.dim, anchor: 'start' });
+    say(p, 'not taken', 1340, 508, .4, { size: 24, fill: COL.dim, anchor: 'start' });
+    say(p, 'guess: taken', 1000, 260, m('guess'), { size: 28, fill: HUE.cpu, weight: 700 });
+    const toks = [0, 1, 2, 3].map(k => {
+      const t = token(p, HUE.cpu, 14); put(t, { x: 720, y: 395 });
+      show(t, m('guess') + .3 + k * .35, .1); tw(t, { x: 1250 - k * 110, y: 300 }, m('guess') + .3 + k * .35, .6);
+      hide(t, m('wrong') + .6, .4);
+      return t;
+    });
+    toks.forEach(t => { const c = t.firstChild; tw(c, { c_fill: COL.bad }, m('wrong'), .3); });
+    say(p, 'wrong guess \u2192 flush the pipeline, cycles lost', 1000, 590, m('wrong'), { size: 28, fill: COL.bad, weight: 600 });
+    const bars = G(p, { o: 0 });
+    T(bars, 'random data', { x: 480, y: 702, size: 26, fill: COL.dim, anchor: 'end' });
+    T(bars, 'sorted data', { x: 480, y: 772, size: 26, fill: COL.dim, anchor: 'end' });
+    const b1 = mk('rect', { x: 500, y: 680, width: 700, height: 32, rx: 6, fill: COL.bad + '99' }, bars);
+    const b2 = mk('rect', { x: 500, y: 750, width: 180, height: 32, rx: 6, fill: COL.good + '99' }, bars);
+    T(bars, 'time for the same loop (illustrative)', { x: 1220, y: 772, size: 22, fill: COL.faint });
+    show(bars, m('sorted'));
+  }],
+  ['q2', 'Quick check', () => {
+    const p = panel(0);
+    say(p, '5-stage pipeline · 10 instructions · no stalls', 800, 300, 0, { size: 36, fill: COL.chalk });
+    say(p, 'the first instruction needs 5 cycles; then one finishes per cycle', 800, 380, 0, { size: 28, fill: COL.dim });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-cycles', prompt: ['How many cycles until all 10 instructions finish?'],
+    build: blanks([{ parts: ['cycles = ', { box: '14' }], why: '5 cycles for the first, then 9 more, one per instruction: 5 + 9 = 14.', hint: 'The first finishes at cycle 5. Each of the other 9 finishes one cycle later.' }]),
+  }], done) }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    takeaways(p, m, [['Fetch, decode, execute, guided by the program counter.', 'w1'], ['Registers are fastest; the stack keeps returns and locals.', 'w2'],
+      ['Pipelining overlaps instructions: one finishes per cycle.', 'w3'], ['Wrong branch guesses flush the pipeline.', 'w4']]);
+  }],
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-stack', prompt: ['Put the events of one function call in order.'],
+    build: grid([
+      { parts: ['the callee\u2019s frame is dropped'], ans: ['3'], why: 'Locals go away before returning.' },
+      { parts: ['call pushes the return address'], ans: ['1'], why: 'The call comes first: it saves where to come back to.' },
+      { parts: ['ret pops the address into the PC'], ans: ['4'], why: 'Returning is the last step.' },
+      { parts: ['the callee makes room for its local variables'], ans: ['2'], why: 'Once called, the function sets up its frame.' },
+    ], [['1', 'first'], ['2', 'second'], ['3', 'third'], ['4', 'fourth']], { multi: false, text: true }),
+  }], done, 'Lesson practice · set 1 of 2') }],
+  ['final2', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-branch', prompt: ['The loop ', $m('for each x: if (x >= 128) sum += x'), ' runs over a million random bytes. Which change most likely makes it faster, without changing the answer?'],
+    build: choice([['run the loop twice'], ['sort the bytes first, then run the loop'], ['store the bytes in a file'], ['use a longer variable name']], 1,
+      'Right. On sorted data the branch goes the same way for long stretches, so the predictor is almost always right and the pipeline stays full.',
+      ['Twice the work takes twice the time.',
+        null,
+        'Disk is far slower than memory.',
+        'Names do not exist in the machine code.']),
+  }], done, 'Lesson practice · set 2 of 2') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

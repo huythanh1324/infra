@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual memory</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/machine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 6, title: 'Virtual memory', minutes: 4, language: 'en', next: '../ch07/' };
+
+// a physical memory column of frames 0..7
+function frames(p, x, y, label = 'physical memory', o = 0) {
+  const g = G(p, { o });
+  T(g, label, { x: x + 110, y: y - 20, size: 24, fill: HUE.mem, anchor: 'middle', weight: 600 });
+  for (let i = 0; i < 8; i++) {
+    mk('rect', { x, y: y + i * 62, width: 220, height: 56, rx: 6, fill: HUE.mem + '14', stroke: HUE.mem + 'aa', 'stroke-width': 1.5 }, g);
+    T(g, 'frame ' + i, { x: x + 232, y: y + i * 62 + 36, size: 20, fill: COL.dim, anchor: 'start', font: MONO });
+  }
+  return g;
+}
+
+const BEATS = [
+  ['intro', 'Virtual memory', (m, D) => {
+    titleCard(m, D, 'Inside the Machine · Lesson 6', 'Virtual memory', 'private memory for every process, and the idea behind virtual machines');
+    credit(scene, .6, D);
+  }],
+  ['illusion', 'Private address spaces', (m) => {
+    const p = panel(0);
+    const A = box(p, 300, 300, 330, 140, 'process A', HUE.proc, { size: 30, s: .8 });
+    T(A, 'x at 0x7f00_1000 = 42', { x: 0, y: 40, size: 22, anchor: 'middle', font: MONO, fill: COL.chalk });
+    const B = box(p, 300, 600, 330, 140, 'process B', HUE.cpu, { size: 30, s: .8 });
+    T(B, 'x at 0x7f00_1000 = 99', { x: 0, y: 40, size: 22, anchor: 'middle', font: MONO, fill: COL.chalk });
+    pop(A, m('two')); pop(B, m('two') + .5);
+    const ptA = box(p, 760, 300, 200, 80, 'page table A', HUE.os, { size: 22, s: .8 }), ptB = box(p, 760, 600, 200, 80, 'page table B', HUE.os, { size: 22, s: .8 });
+    pop(ptA, m('map')); pop(ptB, m('map') + .3);
+    const fr = frames(p, 1180, 200); show(fr, m('map') + .2);
+    const a1 = arr(p, 470, 300, 655, 300, HUE.proc), b1 = arr(p, 470, 600, 655, 600, HUE.cpu);
+    drawArr(a1, m('map') + .4, .4); drawArr(b1, m('map') + .6, .4);
+    const a2 = arr(p, 865, 300, 1175, 200 + 2 * 62 + 28, HUE.proc), b2 = arr(p, 865, 600, 1175, 200 + 5 * 62 + 28, HUE.cpu);
+    drawArr(a2, m('diff'), .5); drawArr(b2, m('diff') + .5, .5);
+    say(p, '42', 1290, 200 + 2 * 62 + 37, m('diff') + .4, { size: 26, fill: HUE.proc, weight: 700, mono: true });
+    say(p, '99', 1290, 200 + 5 * 62 + 37, m('diff') + .9, { size: 26, fill: HUE.cpu, weight: 700, mono: true });
+    say(p, 'same virtual address \u2192 different physical frames', 800, 160, m('diff') + 1, { size: 30, fill: COL.task, weight: 600 });
+    say(p, 'no way to even name the other\u2019s memory', 760, 790, m('safe'), { size: 28, fill: COL.good });
+  }],
+  ['pages', 'Page tables', (m) => {
+    const p = panel(0);
+    say(p, 'virtual address', 255, 238, .2, { size: 24, fill: COL.dim, anchor: 'end' });
+    const va = G(p, { o: 0 });
+    mk('rect', { x: 270, y: 190, width: 120, height: 80, rx: 8, fill: HUE.os + '33', stroke: HUE.os, 'stroke-width': 2.5 }, va);
+    mk('rect', { x: 395, y: 190, width: 200, height: 80, rx: 8, fill: HUE.mem + '22', stroke: HUE.mem, 'stroke-width': 2.5 }, va);
+    T(va, '0x3', { x: 330, y: 244, size: 40, anchor: 'middle', font: MONO, weight: 700 });
+    T(va, 'A7C', { x: 495, y: 244, size: 40, anchor: 'middle', font: MONO, weight: 700 });
+    show(va, .2);
+    say(p, 'page number', 330, 310, m('split'), { size: 22, fill: HUE.os });
+    say(p, 'offset (12 bits = 4 KiB)', 495, 345, m('split') + .3, { size: 22, fill: HUE.mem });
+    const pt = G(p, { o: 0 });
+    T(pt, 'page table', { x: 800, y: 170, size: 26, anchor: 'middle', fill: HUE.os, weight: 600 });
+    T(pt, 'page  valid  frame  perms', { x: 640, y: 210, size: 20, fill: COL.dim, font: MONO });
+    [['0', '1', '4', 'r-x'], ['1', '1', '2', 'rw-'], ['2', '0', '-', '---'], ['3', '1', '7', 'rw-'], ['4', '1', '1', 'r--']].forEach(([a, b, c, d], i) => {
+      const y = 230 + i * 58;
+      mk('rect', { x: 630, y, width: 340, height: 52, rx: 6, fill: i === 3 ? COL.task + '33' : HUE.os + '12', stroke: i === 3 ? COL.task : HUE.os + '77', 'stroke-width': 2 }, pt);
+      T(pt, `${a.padStart(3)}    ${b}     ${c.padStart(2)}    ${d}`, { x: 645, y: y + 34, size: 24, font: MONO });
+    });
+    show(pt, m('pte'));
+    const a1 = arr(p, 390, 270, 625, 425, HUE.os); drawArr(a1, m('pte') + .3, .5);
+    const pa = G(p, { o: 0 });
+    T(pa, 'physical address', { x: 1300, y: 310, size: 24, anchor: 'middle', fill: COL.dim });
+    mk('rect', { x: 1140, y: 190, width: 120, height: 80, rx: 8, fill: HUE.cpu + '33', stroke: HUE.cpu, 'stroke-width': 2.5 }, pa);
+    mk('rect', { x: 1265, y: 190, width: 200, height: 80, rx: 8, fill: HUE.mem + '22', stroke: HUE.mem, 'stroke-width': 2.5 }, pa);
+    T(pa, '0x7', { x: 1200, y: 244, size: 40, anchor: 'middle', font: MONO, weight: 700 });
+    T(pa, 'A7C', { x: 1365, y: 244, size: 40, anchor: 'middle', font: MONO, weight: 700 });
+    show(pa, m('join'));
+    const a2 = arr(p, 975, 420, 1195, 278, HUE.cpu); drawArr(a2, m('join'), .5);
+    const a3 = path(p, 'M495 190C600 100 1250 100 1365 185', { stroke: HUE.mem, 'stroke-width': 3, 'stroke-dasharray': '8 8' }, { o: 0 });
+    show(a3, m('join') + .4);
+    say(p, 'offset copied unchanged', 930, 110, m('join') + .5, { size: 22, fill: HUE.mem });
+    const tlb = box(p, 1300, 470, 330, 110, 'TLB', COL.good, { size: 32, sub: 'recent: page 3 \u2192 frame 7', s: .8 });
+    pop(tlb, m('tlb'));
+    say(p, 'a tiny cache of translations inside the CPU', 1300, 590, m('tlb') + .3, { size: 22, fill: COL.good });
+  }],
+  ['q1', 'Quick check', () => {
+    const p = panel(0);
+    say(p, 'page size 4096 bytes \u00b7 virtual address 8200', 800, 300, 0, { size: 36, fill: COL.chalk, mono: true });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-split', prompt: ['Which page is address 8200 in, and at what offset?'],
+    build: blanks([{ parts: ['page ', { box: '2' }, ' offset ', { box: '8' }], why: '8200 = 2 \u00d7 4096 + 8.', hint: 'Divide by 4096: the whole part is the page, the remainder the offset.' }]),
+  }], done) }],
+  ['fault', 'Page faults', (m) => {
+    const p = panel(0);
+    const cpu = box(p, 300, 260, 260, 100, 'load [0x5123]', HUE.cpu, { size: 26, mono: true, s: .8 }); pop(cpu, .2);
+    const pte = box(p, 800, 260, 300, 100, 'page 5: valid = 0', COL.bad, { size: 26, mono: true, s: .8 }); pop(pte, .4);
+    const a = arr(p, 435, 260, 645, 260, HUE.cpu); drawArr(a, .5, .4);
+    const k = box(p, 800, 500, 340, 100, 'kernel', HUE.os, { size: 32, sub: 'page fault handler', s: .8 }); pop(k, m('pf'));
+    const a2 = arr(p, 800, 315, 800, 445, COL.bad); drawArr(a2, m('pf'), .4);
+    const disk = box(p, 1300, 500, 240, 100, 'disk', HUE.disk, { size: 32, s: .8 }); pop(disk, m('load'));
+    const a3 = arr(p, 1175, 500, 975, 500, HUE.disk); drawArr(a3, m('load') + .4, .5);
+    const ok = box(p, 800, 260, 300, 100, 'page 5: frame 3', COL.good, { size: 26, mono: true, s: .8 });
+    hide(pte, m('load') + 1.4, .3); pop(ok, m('load') + 1.5);
+    say(p, '\u21ba run the instruction again \u2192 success', 300, 360, m('retry'), { size: 26, fill: COL.good });
+    say(p, 'demand paging: memory is given out on first touch', 800, 690, m('lazy'), { size: 30, fill: COL.task, weight: 600 });
+    say(p, 'reserved (virtual) can be far larger than used (resident)', 800, 750, m('lazy') + 1.5, { size: 26, fill: COL.dim });
+  }],
+  ['share', 'Sharing and protection', (m) => {
+    const p = panel(0);
+    const fr = frames(p, 690, 180, 'physical memory', 1);
+    const A = box(p, 240, 300, 260, 90, 'process A', HUE.proc, { size: 28, s: .8 }), B = box(p, 240, 560, 260, 90, 'process B', HUE.cpu, { size: 28, s: .8 });
+    pop(A, .2); pop(B, .3);
+    const fy = i => 180 + i * 62 + 28;
+    const l1 = arr(p, 375, 300, 685, fy(1), HUE.disk), l2 = arr(p, 375, 560, 685, fy(1) + 6, HUE.disk);
+    drawArr(l1, m('lib'), .5); drawArr(l2, m('lib') + .3, .5);
+    say(p, 'libc (one copy)', 800, fy(1) + 9, m('lib') + .5, { size: 22, fill: HUE.disk, weight: 700 });
+    const c1 = arr(p, 375, 320, 685, fy(4), HUE.os), c2 = arr(p, 375, 580, 685, fy(4) + 6, HUE.os);
+    drawArr(c1, m('cow'), .5); drawArr(c2, m('cow') + .2, .5);
+    const shared = say(p, 'shared, read-only', 800, fy(4) + 9, m('cow') + .4, { size: 22, fill: HUE.os, weight: 700 });
+    hide(shared, m('cow') + 4, .3);
+    say(p, 'A\u2019s copy', 800, fy(4) + 9, m('cow') + 4.2, { size: 22, fill: HUE.proc, weight: 700 });
+    say(p, 'B wrote \u2192 B\u2019s copy', 800, fy(6) + 9, m('cow') + 4.4, { size: 22, fill: HUE.cpu, weight: 700 });
+    const c3 = arr(p, 375, 600, 685, fy(6), HUE.cpu); drawArr(c3, m('cow') + 4.2, .5);
+    say(p, 'copy on write', 1250, 470, m('cow') + 4.6, { size: 32, fill: COL.task, weight: 700 });
+    say(p, 'no valid mapping \u2192 SIGSEGV (segmentation fault)', 800, 790, m('segv'), { size: 28, fill: COL.bad, mono: true });
+  }],
+  ['vm', 'Virtual machines', (m) => {
+    const p = panel(0);
+    const g1 = box(p, 260, 330, 300, 110, 'guest virtual', HUE.proc, { size: 28, s: .8 }); pop(g1, m('guest'));
+    const g2 = box(p, 800, 330, 300, 110, 'guest "physical"', HUE.mem, { size: 28, s: .8 }); pop(g2, m('guest') + .5);
+    const g3 = box(p, 1340, 330, 300, 110, 'host physical', HUE.cpu, { size: 28, s: .8 }); pop(g3, m('host'));
+    const a1 = arr(p, 415, 330, 645, 330, HUE.os); drawArr(a1, m('guest') + .7, .4);
+    say(p, 'guest OS page tables', 530, 290, m('guest') + .9, { size: 22, fill: HUE.os });
+    const a2 = arr(p, 955, 330, 1185, 330, COL.task); drawArr(a2, m('host') + .3, .4);
+    say(p, 'hypervisor tables', 1070, 290, m('host') + .5, { size: 22, fill: COL.task });
+    say(p, 'nested paging (EPT / NPT): the CPU walks both in hardware', 800, 470, m('ept'), { size: 28, fill: COL.good, weight: 600 });
+    const c = G(p, { o: 0 });
+    mk('rect', { x: 300, y: 570, width: 1000, height: 200, rx: 16, fill: HUE.os + '14', stroke: HUE.os + '88' }, c);
+    T(c, 'containers: one shared kernel, one set of page tables per process', { x: 800, y: 630, size: 26, anchor: 'middle' });
+    T(c, 'a memory limit (cgroup memory.max) counts the pages each one has in use', { x: 800, y: 690, size: 24, anchor: 'middle', fill: COL.dim });
+    show(c, m('cgroup'));
+  }],
+  ['q2', 'Quick check', () => { const p = panel(0); code(p, 'pid = fork();   // 2 GB process', 800, 300, { size: 34, anchor: 'middle', o: 1 }); }, { ask: done => quiz(WIDE(), [{
+    id: 'c-cow', prompt: ['fork() of a 2 GB process returns in microseconds. Which trick makes that possible?'],
+    build: choice([['swapping to disk'], ['copy on write'], ['the TLB'], ['dynamic linking']], 1,
+      'Right. The child shares the parent\u2019s pages, read-only; a page is copied only when one of them writes to it.',
+      ['Swapping moves pages to disk: slower, not faster.',
+        null,
+        'The TLB caches translations; it copies nothing.',
+        'Linking resolves names in code, not memory pages.']),
+  }], done) }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    takeaways(p, m, [['Each process has its own virtual address space.', 'w1'], ['Address = page number + offset; the TLB caches translations.', 'w2'],
+      ['Page faults load pages on demand.', 'w3'], ['Sharing, copy on write and VMs use the same mapping.', 'w4']]);
+  }],
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-translate', prompt: ['Pages are 4096 bytes. The page table maps page 2 to frame 5. What physical address does virtual address 8300 become?'],
+    build: blanks([{ parts: ['physical address = ', { box: '20588' }], why: '8300 = page 2, offset 108. Frame 5 starts at 5 \u00d7 4096 = 20480; plus 108 = 20588.', hint: 'Find the offset (8300 \u2212 2 \u00d7 4096), then add it to the frame\u2019s start, 5 \u00d7 4096.' }]),
+  }], done, 'Lesson practice · set 1 of 2') }],
+  ['final2', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-segv', prompt: ['A program crashes with "Segmentation fault" on the line ', $m('total += order->price;'), ' when ', $m('order'), ' is NULL. Why does the hardware stop it?'],
+    build: choice([['the disk is full'], ['the addition overflowed'], ['the linker could not find price'], ['page 0 has no valid mapping, so the access faults and the kernel sends SIGSEGV']], 3,
+      'Right. Address 0 and the pages near it are deliberately left unmapped, so following a NULL pointer always faults.',
+      ['Disk space has nothing to do with reading memory.',
+        'Overflow wraps silently; it does not crash.',
+        'The program linked and ran; the problem is at run time.',
+        null]),
+  }], done, 'Lesson practice · set 2 of 2') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

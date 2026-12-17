@@ -1,0 +1,5 @@
+/* Inside the Machine: this book's own settings, imported by engine.css. */
+:root {
+  --math-font: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --caption-chars: 60;
+}

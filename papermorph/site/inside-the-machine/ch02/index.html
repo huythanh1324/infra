@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bits, bytes and integers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/machine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 2, title: 'Bits, bytes and integers', minutes: 4, language: 'en', next: '../ch03/' };
+
+const W8 = ['128', '64', '32', '16', '8', '4', '2', '1'];
+const toBits = v => ((v & 255) >>> 0).toString(2).padStart(8, '0');
+// place-value labels over a bit row made at (x, y)
+function weights(p, x, y, labels = W8, cw = 74) {
+  const g = G(p, { o: 0 });
+  labels.forEach((w, i) => T(g, w, { x: x + i * cw + cw / 2, y: y - 18, size: 22, anchor: 'middle', fill: COL.dim, font: MONO }));
+  return g;
+}
+
+const BEATS = [
+  ['intro', 'Bits and integers', (m, D) => {
+    titleCard(m, D, 'Inside the Machine · Lesson 2', 'Bits, bytes and integers', 'how bits become numbers, and where numbers go wrong');
+    credit(scene, .6, D);
+  }],
+  ['binary', 'Place values', (m) => {
+    const p = panel(0);
+    const row = bitRow(p, '00001101', 504, 220);
+    show(row.g, .2);
+    show(weights(p, 504, 220), m('places'));
+    [4, 5, 7].forEach((i, k) => pulse(row.cells[i].g, m('on') + k * .3, 1.15));
+    say(p, '8 + 4 + 1 = 13', 800, 420, m('sum'), { size: 52, fill: HUE.cpu, weight: 700, mono: true });
+    const grp = G(p, { o: 0 });
+    path(grp, 'M508 320v14h288v-14M804 320v14h288v-14', { stroke: HUE.mem, 'stroke-width': 3 });
+    show(grp, m('hex'));
+    const h0 = say(p, '0', 652, 560, m('hex') + .4, { size: 64, fill: HUE.mem, weight: 700, mono: true });
+    const h1 = say(p, 'D', 948, 560, m('hex') + .7, { size: 64, fill: HUE.mem, weight: 700, mono: true });
+    say(p, 'hex digits: 0 1 2 3 4 5 6 7 8 9 A B C D E F', 800, 660, m('hex') + 1, { size: 26, fill: COL.dim, mono: true });
+    say(p, '13 = 0x0D', 800, 760, m('hexv'), { size: 44, fill: COL.task, weight: 700, mono: true });
+    pulse(h1, m('hexv'), 1.3);
+  }],
+  ['signed', 'Two\u2019s complement', (m) => {
+    const p = panel(0);
+    const row = bitRow(p, '11111111', 504, 220);
+    show(row.g, .2);
+    const w = weights(p, 504, 220); show(w, .3);
+    const first = w.firstChild;
+    hide(first, m('top'), .3);
+    const neg = say(p, '\u2212128', 541, 202, m('top') + .2, { size: 24, fill: COL.bad, weight: 700, mono: true });
+    pulse(neg, m('top') + .5, 1.4);
+    say(p, 'unsigned: 128 + 64 + \u2026 + 1 = 255', 800, 420, m('all'), { size: 36, fill: HUE.mem, mono: true });
+    say(p, 'two\u2019s complement: the top bit counts negative', 800, 500, m('twos'), { size: 32, fill: COL.chalk });
+    say(p, 'signed: \u2212128 + 127 = \u22121', 800, 590, m('minus'), { size: 36, fill: COL.bad, mono: true });
+    const a = box(p, 560, 740, 340, 100, '255', HUE.mem, { size: 44, mono: true, sub: null, s: .7 });
+    T(a, 'as unsigned', { x: 0, y: 80, size: 22, fill: COL.dim, anchor: 'middle' });
+    const b = box(p, 1040, 740, 340, 100, '\u22121', COL.bad, { size: 44, mono: true, s: .7 });
+    T(b, 'as signed', { x: 0, y: 80, size: 22, fill: COL.dim, anchor: 'middle' });
+    pop(a, m('same')); pop(b, m('same') + .3);
+  }],
+  ['q1', 'Quick check', () => {
+    const p = panel(0);
+    const row = bitRow(p, '00101010', 504, 260, { o: 1 });
+    put(weights(p, 504, 260), { o: 1 });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-read', prompt: ['Read the byte 00101010 as an unsigned number.'],
+    build: blanks([{ parts: ['00101010 = ', { box: '42' }], why: '32 + 8 + 2 = 42.', hint: 'Add only the place values above the ones: 32, 8 and 2.' }]),
+  }], done) }],
+  ['wrap8', 'Overflow', (m, D) => {
+    const p = panel(0);
+    const row = bitRow(p, toBits(250), 504, 220);
+    show(row.g, .2); show(weights(p, 504, 220), .2);
+    const dec = say(p, '250', 1240, 280, .2, { size: 48, fill: HUE.cpu, weight: 700, mono: true, anchor: 'start' });
+    const carry = say(p, '1', 460, 280, null, { size: 48, fill: COL.bad, weight: 700, mono: true });
+    show(carry, m('over'), .2); tw(carry, { x: 360 }, m('over') + .2, .9); hide(carry, m('over') + .8, .4);
+    const val = t => t < m('up') ? 250 : t < m('top') ? 250 + Math.min(5, Math.floor((t - m('up')) / (m('top') - m('up')) * 6)) : t < m('over') + .2 ? 255 : 0;
+    clockRun(t => { const v = val(t), b = toBits(v); row.cells.forEach((c, i) => setBit(c, b[i])); setText(dec, String(v)); }, D);
+    say(p, '255 + 1 \u2192 0 (wraps around)', 800, 420, m('over') + .4, { size: 36, fill: COL.bad, mono: true });
+    const s1 = say(p, 'signed:  01111111 = 127', 800, 530, m('sgn'), { size: 32, fill: COL.chalk, mono: true });
+    say(p, '+1 \u2192  10000000 = \u2212128', 800, 580, m('sgn') + 1.2, { size: 32, fill: COL.bad, mono: true });
+    say(p, '32-bit counter of milliseconds: 2\u00b3\u00b2 ms \u2248 49.7 days', 800, 720, m('real'), { size: 32, fill: COL.task, weight: 600 });
+  }],
+  ['endian', 'Byte order', (m) => {
+    const p = panel(0);
+    const n = box(p, 800, 180, 380, 90, '0x12345678', HUE.cpu, { size: 40, mono: true, s: .8 });
+    pop(n, .2);
+    say(p, 'one 32-bit integer = 4 bytes', 800, 280, m('word'), { size: 28, fill: COL.dim });
+    const addrs = ['0x100', '0x101', '0x102', '0x103'];
+    const row = (y, vals, colr, label, t0) => {
+      const g = G(p, { o: 0 });
+      T(g, label, { x: 380, y: y + 46, size: 26, fill: colr, anchor: 'end', weight: 600 });
+      vals.forEach((v, i) => {
+        mk('rect', { x: 420 + i * 200, y, width: 180, height: 70, rx: 8, fill: colr + '22', stroke: colr, 'stroke-width': 2.5 }, g);
+        T(g, v, { x: 510 + i * 200, y: y + 48, size: 36, anchor: 'middle', font: MONO, weight: 600 });
+        T(g, addrs[i], { x: 510 + i * 200, y: y + 100, size: 20, anchor: 'middle', font: MONO, fill: COL.dim });
+      });
+      show(g, t0);
+    };
+    row(360, ['78', '56', '34', '12'], HUE.mem, 'little endian', m('little'));
+    row(540, ['12', '34', '56', '78'], HUE.net, 'network order', m('big'));
+    say(p, 'htonl() / ntohl() convert host \u2194 network order', 800, 790, m('swap'), { size: 30, fill: COL.task, mono: true });
+  }],
+  ['q2', 'Quick check', () => {
+    const p = panel(0);
+    code(p, '  01100100   (100)', 560, 230, { size: 40, o: 1 });
+    code(p, '+ 00110010   ( 50)', 560, 300, { size: 40, o: 1 });
+    path(p, 'M560 330H1060', { stroke: COL.dim, 'stroke-width': 3 });
+    code(p, '  10010110   ( ? )', 560, 390, { size: 40, fill: HUE.cpu, o: 1 });
+    say(p, 'signed 8-bit bytes', 800, 150, 0, { size: 28, fill: COL.dim });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-overflow', prompt: ['As a signed byte, what is 100 + 50?'],
+    build: blanks([{ parts: ['100 + 50 = ', { box: '-106' }], why: '150 does not fit (the most is 127). The top bit is now set, so the value is 150 \u2212 256 = \u2212106.', hint: 'The top bit of 10010110 counts \u2212128: add \u2212128 + 16 + 4 + 2.' }]),
+  }], done) }],
+  ['float', 'Floating point', (m) => {
+    const p = panel(0);
+    say(p, 'floating point = binary scientific notation', 800, 200, .2, { size: 34, fill: COL.chalk });
+    say(p, '1/3 = 0.3333\u2026     0.1 = 0.000110011001100\u2026\u2082', 800, 330, m('approx'), { size: 32, fill: COL.dim, mono: true });
+    say(p, '0.1 + 0.2 == 0.3  \u2192  false', 800, 470, m('sum'), { size: 44, fill: COL.bad, weight: 700, mono: true });
+    say(p, '0.1 + 0.2 = 0.30000000000000004', 800, 540, m('sum') + 1.2, { size: 30, fill: COL.dim, mono: true });
+    say(p, 'money: count whole cents, e.g. 1999 \u2192 $19.99', 800, 700, m('money'), { size: 32, fill: COL.task, weight: 600 });
+  }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    takeaways(p, m, [['A byte = the sum of its set place values; hex = 4 bits a digit.', 'w1'], ['Two\u2019s complement: the top bit has a negative weight.', 'w2'],
+      ['Fixed-size integers wrap around when they overflow.', 'w3'], ['Byte order and float rounding matter at the edges.', 'w4']]);
+  }],
+  ['final1', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-values', prompt: ['Work out each value.'],
+    build: blanks([
+      { parts: ['11111111 as unsigned = ', { box: '255' }], why: 'Every place is on: 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1.', hint: 'Add all eight place values.' },
+      { parts: ['11111111 as a signed byte = ', { box: '-1' }], why: '\u2212128 + 127 = \u22121.', hint: 'The top bit counts \u2212128; the other seven add to 127.' },
+      { parts: ['0x10 in decimal = ', { box: '16' }], why: 'The second hex digit counts sixteens: 1 \u00d7 16 + 0.', hint: 'Each hex place is 16 times the one to its right.' },
+    ]),
+  }], done, 'Lesson practice · set 1 of 2') }],
+  ['final2', 'Lesson practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-counter', prompt: ['A request counter is stored as a signed 32-bit integer. After months of traffic the dashboard suddenly shows \u22122\u00a0147\u00a0483\u00a0648. What happened?'],
+    build: choice([['the disk filled up'], ['the bytes were sent in the wrong order'], ['the counter passed 2\u00a0147\u00a0483\u00a0647 and wrapped around'], ['floating point rounding']], 2,
+      'Right. That is the largest signed 32-bit value; one more sets the top bit and wraps to the most negative value. Use a 64-bit counter.',
+      ['A full disk stops writes; it does not make a number negative.',
+        'Swapped bytes give scrambled values, not exactly the most negative one.',
+        null,
+        'This counter is an integer: no rounding happens.']),
+  }], done, 'Lesson practice · set 2 of 2') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>
