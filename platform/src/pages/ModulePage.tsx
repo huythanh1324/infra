@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ALL_MODULES, findModule } from '../data/curriculum';
 import { LEVELS, LevelId, QuizQuestion } from '../data/types';
 import { GAME_TYPE_LABEL, GamePlayer } from '../games/GamePlayer';
 import { shuffle } from '../games/common';
+import { LABS } from '../labs';
+
+// three.js is large, so the 3D lab loads only when a module page opens
+const LabPanel = lazy(() => import('../labs/LabPanel'));
 import { levelDone, progress, useProgress } from '../progress';
 
 function Quiz({ questions, quizKey }: { questions: QuizQuestion[]; quizKey: string }) {
@@ -120,6 +124,19 @@ export function ModulePage() {
         <h2>Check yourself</h2>
         <Quiz key={key} questions={lesson.quiz} quizKey={key} />
       </section>
+
+      {LABS[module.id] && (
+        <section className="card lab-card" style={{ borderTopColor: track.color }}>
+          <div className="game-head">
+            <span className="game-type-pill" style={{ background: track.color }}>3D lab</span>
+            <h2>Lab: {LABS[module.id].title}</h2>
+          </div>
+          <p>{LABS[module.id].intro}</p>
+          <Suspense fallback={<div className="lab-loading">Loading the 3D lab…</div>}>
+            <LabPanel key={module.id} moduleId={module.id} spec={LABS[module.id]} color={track.color} />
+          </Suspense>
+        </section>
+      )}
 
       <section className="card game-card" style={{ borderTopColor: track.color }}>
         <div className="game-head">
