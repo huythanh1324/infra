@@ -6,6 +6,7 @@ import { ModulePage } from './pages/ModulePage';
 import { PathsPage, PathPage } from './pages/PathsPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { rankFor, useProgress } from './progress';
+import { ALL_MODULES, TRACKS } from './data/curriculum';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -46,7 +47,7 @@ export function App() {
           <Route path="*" element={<HomePage />} />
         </Routes>
       </main>
-      <footer className="footer">Stackwise draft · 6 tracks · 30 modules · 3 levels · a game in every module</footer>
+      <footer className="footer">Stackwise draft · {TRACKS.length} tracks · {ALL_MODULES.length} modules · 3 levels · a game and a 3D lab in every module</footer>
     </>
   );
 }

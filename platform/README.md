@@ -3,8 +3,9 @@
 A learning platform for Infrastructure and AI, for learners at every level. This is the first draft, built to show
 users and collect feedback.
 
-- **6 tracks, 30 modules:** infrastructure foundations, cloud and platforms, operations and security, AI and ML
-  foundations, modern AI (LLMs, RAG, agents), and AI infrastructure and MLOps.
+- **9 tracks, 49 modules:** infrastructure foundations, cloud and platforms, operations and security, AI and ML
+  foundations, modern AI (LLMs, RAG, agents), and AI infrastructure and MLOps, plus three certification tracks
+  that follow the Microsoft AZ-900, AZ-305 and AI-102 study guides (each module lists the exam skills it covers).
 - **3 levels per module** (Beginner, Intermediate, Advanced), each with key ideas and a quiz.
 - **A 3D lab in every module:** an isometric scene where learners add components (servers, caches, GPUs,
   guardrails...) and watch traffic flow, overload and recover, with live metrics against a goal.
@@ -29,10 +30,10 @@ The site is a static Vite + React + TypeScript app using hash routing, so `dist/
 
 | Path | What it holds |
 | --- | --- |
-| `src/data/track1.ts` to `track6.ts` | All lesson content, quizzes and game definitions, one file per track |
+| `src/data/track1.ts` to `track9.ts` | All lesson content, quizzes and game definitions, one file per track |
 | `src/data/curriculum.ts` | Track list and learning paths |
 | `src/games/` | The five game engines; each module's game is data fed into one of them |
-| `src/labs/` | The 3D lab engine (three.js, loaded only on module pages) and one lab per module in `labs1.ts` to `labs6.ts` |
+| `src/labs/` | The 3D lab engine (three.js, loaded only on module pages) and one lab per module in `labs1.ts` to `labs9.ts` |
 | `src/pages/` | Home, track, module, paths and progress pages |
 | `src/progress.ts` | XP, ranks and progress saved in localStorage |
 

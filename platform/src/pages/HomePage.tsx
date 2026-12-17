@@ -19,8 +19,9 @@ export function HomePage() {
       <section className="hero">
         <h1>Learn Infrastructure and AI by playing with it</h1>
         <p className="lead">
-          Six tracks take you from how a computer boots to serving large language models on GPU clusters. Every module
-          has three levels, a quiz and a game.
+          Six core tracks take you from how a computer boots to serving large language models on GPU clusters, and three
+          more follow the Microsoft AZ-900, AZ-305 and AI-102 study guides. Every module has three levels, a quiz, a game
+          and a 3D lab.
         </p>
         <div className="level-picker">
           <span>I am starting as:</span>
@@ -46,7 +47,7 @@ export function HomePage() {
             <Link key={t.slug} to={`/track/${t.slug}`} className="card track-card" style={{ borderLeftColor: t.color }}>
               <div className="track-num" style={{ background: t.color }}>{t.id}</div>
               <div>
-                <h3>{t.title}</h3>
+                <h3>{t.title}{t.exam && <span className="exam-badge" style={{ background: t.color }}>{t.exam.code}</span>}</h3>
                 <p>{t.tagline}</p>
                 <p className="muted small">{t.modules.map((m) => m.title).join(' · ')}</p>
                 <ProgressBar value={pct} color={t.color} />
