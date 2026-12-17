@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ThemeSelect } from '../components/common/ThemeToggle';
-import { LEVELS } from '../data/types';
-import { progress, useProgress } from '../progress';
+import { progress } from '../progress';
 import { useWorkspace, workspace } from '../workspace';
 
 function Row({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: ReactNode }) {
@@ -27,7 +26,6 @@ function Switch({ id, checked, onChange }: { id: string; checked: boolean; onCha
 
 export function SettingsPage() {
   const w = useWorkspace();
-  const p = useProgress();
   const [params] = useSearchParams();
   const [confirm, setConfirm] = useState(false);
   const [name, setName] = useState(w.name);
@@ -71,11 +69,6 @@ export function SettingsPage() {
       <section id="learning" className="settings-section">
         <h2>Learning</h2>
         <div className="card card-plain settings-card">
-          <Row label="Starting level" hint={LEVELS.find((l) => l.id === p.level)!.blurb}>
-            <div className="segmented" role="group" aria-label="Starting level">
-              {LEVELS.map((l) => <button key={l.id} aria-pressed={p.level === l.id} onClick={() => progress.setLevel(l.id)}>{l.label}</button>)}
-            </div>
-          </Row>
           <Row label="Show XP and ranks" hint="Show experience points on My progress." htmlFor="xp">
             <Switch id="xp" checked={w.showXp} onChange={(v) => workspace.set('showXp', v)} />
           </Row>

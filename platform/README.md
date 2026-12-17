@@ -6,7 +6,7 @@ users and collect feedback.
 - **9 tracks, 49 modules:** infrastructure foundations, cloud and platforms, operations and security, AI and ML
   foundations, modern AI (LLMs, RAG, agents), and AI infrastructure and MLOps, plus three certification tracks
   that follow the Microsoft AZ-900, AZ-305 and AI-102 study guides (each module lists the exam skills it covers).
-- **3 levels per module** (Beginner, Intermediate, Advanced), each with key ideas and a quiz.
+- **One lesson and one quiz per module.** The content is stored in three parts (Beginner, Intermediate, Advanced) in the track files, but the topic page shows it as one lesson, ordered from basics to advanced, with a single quiz.
 - **A 3D lab in every module:** an isometric scene where learners add components (servers, caches, GPUs,
   guardrails...) and watch traffic flow, overload and recover, with live metrics against a goal.
 - **A game in every module**, built on five reusable game types: Build it, Fix it, Simulate it, Quick-fire and

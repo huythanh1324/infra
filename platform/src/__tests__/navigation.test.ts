@@ -11,7 +11,7 @@ describe('categories', () => {
     }
   });
   it('give every topic a positive reading time', () => {
-    for (const t of TRACKS) for (const m of t.modules) expect(readingMinutes(m, 'advanced')).toBeGreaterThan(0);
+    for (const t of TRACKS) for (const m of t.modules) expect(readingMinutes(m)).toBeGreaterThan(0);
   });
 });
 

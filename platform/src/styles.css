@@ -22,15 +22,14 @@
 .level-status { display: flex; flex-wrap: wrap; gap: 6px; }
 .level-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 99px; font-size: var(--text-xs); color: var(--muted); border: 1px solid var(--border); }
 .level-chip.done { color: var(--success-text); border-color: color-mix(in srgb, var(--success) 40%, transparent); background: var(--success-soft); }
-.level-tabs { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-6) 0 0; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); position: sticky; top: var(--header-h); background: var(--bg); z-index: 5; }
-.article-section { max-width: var(--reading-max); scroll-margin-top: calc(var(--header-h) + 64px); }
+.article-section { max-width: var(--reading-max); scroll-margin-top: calc(var(--header-h) + 20px); }
 .article-section h2 { margin-top: var(--space-8); }
 .prose-list { padding-left: 1.2em; margin: 0 0 var(--space-4); font-size: var(--text-md); line-height: 1.7; }
 .prose-list li { margin-bottom: var(--space-2); padding-left: 4px; }
 .prose-list li::marker { color: var(--muted); }
 .lesson-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
-.anchor { scroll-margin-top: calc(var(--header-h) + 64px); }
-.module-page > section.card { margin-top: var(--space-8); scroll-margin-top: calc(var(--header-h) + 64px); background: var(--bg); }
+.anchor { scroll-margin-top: calc(var(--header-h) + 20px); }
+.module-page > section.card { margin-top: var(--space-8); scroll-margin-top: calc(var(--header-h) + 20px); background: var(--bg); }
 .related-grid { max-width: none; }
 #related { max-width: none; }
 .article-aside { position: relative; }
@@ -106,8 +105,8 @@
 .quiz-result { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; font-weight: 500; padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
 
 /* ---------- Games (shared pieces) ---------- */
-.game-card { border-top-color: var(--border) !important; scroll-margin-top: calc(var(--header-h) + 64px); }
-.lab-card { scroll-margin-top: calc(var(--header-h) + 64px); }
+.game-card { border-top-color: var(--border) !important; scroll-margin-top: calc(var(--header-h) + 20px); }
+.lab-card { scroll-margin-top: calc(var(--header-h) + 20px); }
 .game-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-2); }
 .game-head h2 { margin: 0; }
 .game-type-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font-size: var(--text-xs); font-weight: 500; color: var(--accent) !important; background: var(--accent-soft) !important; border: 1px solid var(--accent-line); }
@@ -203,7 +202,6 @@
   .continue-card { flex-direction: column; align-items: stretch; gap: var(--space-3); }
   .qf-grid, .build, .sim { grid-template-columns: 1fr; }
   .pager { grid-template-columns: 1fr; }
-  .level-tabs { overflow-x: auto; }
   .progress-table { font-size: var(--text-xs); }
   .progress-table th, .progress-table td { padding: 6px 8px; }
   .module-page > section.card { padding: var(--space-3); margin-left: calc(-1 * var(--space-1)); margin-right: calc(-1 * var(--space-1)); }

@@ -2,13 +2,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Bookmark, BookOpen, Clock, History, Route as RouteIcon, Sparkles } from 'lucide-react';
 import { ALL_MODULES, findModule, PATHS } from '../data/curriculum';
 import { CATEGORIES, categoryTracks, topicMinutes } from '../data/categories';
-import { LEVELS } from '../data/types';
 import { CATEGORY_ICON } from '../components/layout/nav';
 import { TopicCard } from '../components/learning/TopicCard';
 import { pathProgress } from '../components/learning/LearningPathCard';
 import { Progress, TrackDot } from '../components/ui';
 import { EmptyState } from '../components/common/EmptyState';
-import { moduleProgress, progress, useProgress, type Progress as P } from '../progress';
+import { moduleProgress, useProgress, type Progress as P } from '../progress';
 import { timeAgo, useWorkspace } from '../workspace';
 
 function greeting() {
@@ -60,14 +59,10 @@ export function HomePage() {
         <section className="card continue-card" aria-labelledby="start-h">
           <div className="continue-main">
             <div className="meta-row"><Sparkles size={12} /> <span>Start here</span></div>
-            <h2 id="start-h" style={{ margin: '6px 0 4px' }}>Choose your starting level</h2>
-            <p className="muted small">Lessons open at this level. You can switch on any topic.</p>
-            <div className="segmented" role="group" aria-label="Starting level">
-              {LEVELS.map((l) => (
-                <button key={l.id} aria-pressed={p.level === l.id} onClick={() => progress.setLevel(l.id)} title={l.blurb}>{l.label}</button>
-              ))}
-            </div>
-            <p className="muted small" style={{ marginTop: 8, marginBottom: 0 }}>{LEVELS.find((l) => l.id === p.level)!.blurb}</p>
+            <h2 id="start-h" style={{ margin: '6px 0 4px' }}>New here? Start with the basics</h2>
+            <p className="muted small" style={{ marginBottom: 0 }}>
+              Begin with how computers work, or <Link to="/paths">pick a learning path</Link> that matches your goal.
+            </p>
           </div>
           <Link to="/module/1.1" className="btn btn-flat">Start with 1.1 <ArrowRight size={14} /></Link>
         </section>
@@ -129,7 +124,7 @@ export function HomePage() {
                     <span>{f.module.title}</span>
                     <span className="muted small">{f.track.title}</span>
                   </span>
-                  <span className="list-row-side">~{topicMinutes(f.module, p.level)} min</span>
+                  <span className="list-row-side">~{topicMinutes(f.module)} min</span>
                 </Link>
               );
             })}
