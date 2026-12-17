@@ -8,6 +8,7 @@ export function ProgressPage() {
   const p = useProgress();
   const { current, next } = rankFor(p.xp);
   const games = Object.keys(p.games).length;
+  const moduleCount = TRACKS.reduce((s, t) => s + t.modules.length, 0);
   const levelsDone = TRACKS.flatMap((t) => t.modules).reduce(
     (s, m) => s + LEVELS.filter((l) => levelDone(p, m.id, l.id)).length,
     0,
@@ -18,8 +19,8 @@ export function ProgressPage() {
       <div className="stats">
         <div className="stat"><div className="stat-num">{p.xp}</div><div>XP</div></div>
         <div className="stat"><div className="stat-num">{current.name}</div><div>Rank</div></div>
-        <div className="stat"><div className="stat-num">{levelsDone}/90</div><div>Lessons passed</div></div>
-        <div className="stat"><div className="stat-num">{games}/30</div><div>Games won</div></div>
+        <div className="stat"><div className="stat-num">{levelsDone}/{moduleCount * LEVELS.length}</div><div>Lessons passed</div></div>
+        <div className="stat"><div className="stat-num">{games}/{moduleCount}</div><div>Games won</div></div>
       </div>
       {next && (
         <>

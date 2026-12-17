@@ -20,11 +20,22 @@ function hasWinningSetup(game: SimulateGame) {
 }
 
 describe('curriculum', () => {
-  it('has 6 tracks of 5 modules with unique ids', () => {
-    expect(TRACKS).toHaveLength(6);
-    TRACKS.forEach((t) => expect(t.modules).toHaveLength(5));
+  it('has 9 tracks with unique module ids that match their track', () => {
+    expect(TRACKS).toHaveLength(9);
+    TRACKS.forEach((t) => {
+      expect(t.modules.length, t.slug).toBeGreaterThanOrEqual(5);
+      t.modules.forEach((m) => expect(m.id.startsWith(`${t.id}.`), m.id).toBe(true));
+    });
     const ids = ALL_MODULES.map((m) => m.module.id);
-    expect(new Set(ids).size).toBe(30);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBe(49);
+  });
+
+  it('certification tracks link to their study guide', () => {
+    for (const t of TRACKS.filter((x) => x.exam)) {
+      expect(t.exam!.url, t.slug).toMatch(/^https:\/\/learn\.microsoft\.com\//);
+      t.modules.forEach((m) => expect(m.skills?.length, m.id).toBeGreaterThan(0));
+    }
   });
 
   it('every level has key ideas and a valid quiz', () => {

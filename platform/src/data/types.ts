@@ -96,8 +96,18 @@ export interface Module {
   slug: string;
   title: string;
   summary: string;
+  /** Exam study-guide skill areas this module covers (certification tracks only). */
+  skills?: string[];
   levels: Record<LevelId, LevelLesson>;
   game: GameSpec;
+}
+
+export interface ExamInfo {
+  code: string; // e.g. "AZ-900"
+  name: string;
+  url: string; // official study guide
+  asOf: string; // date of the skills outline the track follows
+  note?: string;
 }
 
 export interface Track {
@@ -106,6 +116,7 @@ export interface Track {
   title: string;
   tagline: string;
   color: string;
+  exam?: ExamInfo;
   modules: Module[];
 }
 

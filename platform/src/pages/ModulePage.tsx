@@ -89,6 +89,14 @@ export function ModulePage() {
         <span style={{ color: track.color }}>{module.id}</span> {module.title}
       </h1>
       <p className="lead">{module.summary}</p>
+      {module.skills && module.skills.length > 0 && (
+        <details className="skills-box" style={{ borderLeftColor: track.color }}>
+          <summary>
+            {track.exam ? `${track.exam.code} skills covered` : 'Skills covered'} ({module.skills.length})
+          </summary>
+          <ul>{module.skills.map((s) => <li key={s}>{s}</li>)}</ul>
+        </details>
+      )}
 
       <div className="tabs" role="tablist">
         {LEVELS.map((l) => (
