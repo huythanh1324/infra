@@ -49,12 +49,15 @@ export function useProgress(): Progress {
 
 export const progress = {
   get: () => state,
-  setLevel(level: LevelId) {
-    save({ ...state, level });
-  },
   markLesson(key: string) {
     if (state.lessons[key]) return;
     save({ ...state, lessons: { ...state.lessons, [key]: true }, xp: state.xp + 10 });
+  },
+  /** Marks a topic's lesson read (all three stored levels). */
+  markTopicRead(moduleId: string) {
+    const keys = LEVEL_IDS.map((l) => `${moduleId}:${l}`).filter((k) => !state.lessons[k]);
+    if (!keys.length) return;
+    save({ ...state, lessons: { ...state.lessons, ...Object.fromEntries(keys.map((k) => [k, true])) }, xp: state.xp + 10 * keys.length });
   },
   recordQuiz(key: string, score: number) {
     const prev = state.quizzes[key] ?? -1;
@@ -75,16 +78,30 @@ export const progress = {
   },
 };
 
-/** A module counts as complete at a level when its lesson is read and its quiz is passed. */
-export function levelDone(p: Progress, moduleId: string, level: LevelId) {
-  const k = `${moduleId}:${level}`;
-  return !!p.lessons[k] && (p.quizzes[k] ?? 0) >= 1;
+const LEVEL_IDS: LevelId[] = ['beginner', 'intermediate', 'advanced'];
+
+/**
+ * Each topic is one lesson and one quiz. The content is still stored per level, so reading the lesson
+ * marks all three level lessons, and the quiz score is the sum of the per-level best scores.
+ */
+export function lessonRead(p: Progress, moduleId: string) {
+  return LEVEL_IDS.every((l) => p.lessons[`${moduleId}:${l}`]);
 }
 
+export function quizBest(p: Progress, moduleId: string) {
+  return LEVEL_IDS.reduce((s, l) => s + Math.max(0, p.quizzes[`${moduleId}:${l}`] ?? 0), 0);
+}
+
+/** The topic quiz is passed with at least half of its questions right. */
+export function quizPassed(p: Progress, moduleId: string, total: number) {
+  return quizBest(p, moduleId) >= Math.ceil(total / 2);
+}
+
+export const QUIZ_SIZE = 6; // two questions from each stored level
+
 export function moduleProgress(p: Progress, moduleId: string) {
-  const levels: LevelId[] = ['beginner', 'intermediate', 'advanced'];
-  const done = levels.filter((l) => levelDone(p, moduleId, l)).length + (p.games[moduleId] ? 1 : 0) + (p.labs[moduleId] ? 1 : 0);
-  return done / 5; // three levels, the game and the lab
+  const done = (lessonRead(p, moduleId) ? 1 : 0) + (quizPassed(p, moduleId, QUIZ_SIZE) ? 1 : 0) + (p.games[moduleId] ? 1 : 0) + (p.labs[moduleId] ? 1 : 0);
+  return done / 4; // the lesson, the quiz, the game and the lab
 }
 
 export const RANKS = [

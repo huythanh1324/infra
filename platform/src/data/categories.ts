@@ -1,5 +1,5 @@
 import { TRACKS } from './curriculum';
-import type { LevelId, Module, Track } from './types';
+import type { Module, Track } from './types';
 
 /**
  * Learning categories group the tracks for navigation and filtering.
@@ -33,14 +33,16 @@ export function categoryTracks(c: Category): Track[] {
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
-/** Minutes to read one level's lesson and quiz, at about 200 words a minute (at least 1). */
-export function readingMinutes(module: Module, level: LevelId) {
-  const l = module.levels[level];
-  const n = words(l.topics) + l.points.reduce((s, p) => s + words(p), 0) + l.quiz.reduce((s, q) => s + words(q.q) + words(q.options.join(' ')) + words(q.why), 0);
+/** Minutes to read a topic's lesson and quiz (all levels together), at about 200 words a minute. */
+export function readingMinutes(module: Module) {
+  const n = Object.values(module.levels).reduce(
+    (sum, l) => sum + words(l.topics) + l.points.reduce((s, p) => s + words(p), 0) + l.quiz.reduce((s, q) => s + words(q.q) + words(q.options.join(' ')) + words(q.why), 0),
+    0,
+  );
   return Math.max(1, Math.round(n / 200));
 }
 
-/** Rough time for the whole topic page at one level: reading, the 3D lab and the game. */
-export function topicMinutes(module: Module, level: LevelId) {
-  return readingMinutes(module, level) + 8;
+/** Rough time for the whole topic page: reading, the 3D lab and the game. */
+export function topicMinutes(module: Module) {
+  return readingMinutes(module) + 8;
 }

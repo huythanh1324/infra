@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Check, History, Minus } from 'lucide-react';
 import { ALL_MODULES, findModule, PATHS, TRACKS } from '../data/curriculum';
-import { LEVELS } from '../data/types';
 import { pathProgress } from '../components/learning/LearningPathCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { Progress, TrackDot } from '../components/ui';
-import { levelDone, moduleProgress, rankFor, RANKS, useProgress } from '../progress';
+import { lessonRead, moduleProgress, quizBest, quizPassed, QUIZ_SIZE, rankFor, RANKS, useProgress } from '../progress';
 import { timeAgo, useWorkspace } from '../workspace';
 
 const WEEK = 7 * 24 * 3600 * 1000;
@@ -16,7 +15,7 @@ export function ProgressPage() {
   const { current, next } = rankFor(p.xp);
   const total = ALL_MODULES.length;
   const completed = ALL_MODULES.filter(({ module }) => moduleProgress(p, module.id) >= 1).length;
-  const levelsDone = ALL_MODULES.reduce((s, { module }) => s + LEVELS.filter((l) => levelDone(p, module.id, l.id)).length, 0);
+  const quizzesPassed = ALL_MODULES.filter(({ module }) => quizPassed(p, module.id, QUIZ_SIZE)).length;
   const labs = Object.values(p.labs ?? {}).filter(Boolean).length;
   const games = Object.keys(p.games).length;
   const recent = w.recent.filter((r) => findModule(r.id));
@@ -32,12 +31,12 @@ export function ProgressPage() {
 
       <div className="grid grid-4 keep-2">
         <div className="card stat"><span className="stat-label">Topics completed</span><span className="stat-num">{completed}<span className="muted small"> / {total}</span></span></div>
-        <div className="card stat"><span className="stat-label">Levels passed</span><span className="stat-num">{levelsDone}<span className="muted small"> / {total * LEVELS.length}</span></span></div>
+        <div className="card stat"><span className="stat-label">Quizzes passed</span><span className="stat-num">{quizzesPassed}<span className="muted small"> / {total}</span></span></div>
         <div className="card stat"><span className="stat-label">Labs solved</span><span className="stat-num">{labs}<span className="muted small"> / {total}</span></span></div>
         <div className="card stat"><span className="stat-label">Games played</span><span className="stat-num">{games}<span className="muted small"> / {total}</span></span></div>
       </div>
       <p className="muted small" style={{ marginTop: 12 }}>
-        A topic is complete when all three levels are passed (read the key ideas and get at least one quiz answer right), the lab is solved and the game is played.
+        A topic is complete when you have read its key ideas, passed its quiz (at least half right), solved the lab and played the game.
         {thisWeek > 0 && <> You opened {thisWeek} {thisWeek === 1 ? 'topic' : 'topics'} in the last 7 days.</>}
       </p>
       {w.showXp && (
@@ -99,15 +98,14 @@ export function ProgressPage() {
           <div className="table-wrap">
             <table className="progress-table">
               <thead>
-                <tr><th>Topic</th>{LEVELS.map((l) => <th key={l.id}>{l.label}</th>)}<th>Lab</th><th>Game best</th><th>Overall</th></tr>
+                <tr><th>Topic</th><th>Read</th><th>Quiz</th><th>Lab</th><th>Game best</th><th>Overall</th></tr>
               </thead>
               <tbody>
                 {t.modules.map((m) => (
                   <tr key={m.id}>
                     <td><Link to={`/module/${m.id}`}>{m.id} {m.title}</Link></td>
-                    {LEVELS.map((l) => (
-                      <td key={l.id}>{levelDone(p, m.id, l.id) ? <Check size={14} aria-label="passed" className="ok-icon" /> : <Minus size={14} aria-label="not passed" className="muted" />}</td>
-                    ))}
+                    <td>{lessonRead(p, m.id) ? <Check size={14} aria-label="read" className="ok-icon" /> : <Minus size={14} aria-label="not read" className="muted" />}</td>
+                    <td>{quizPassed(p, m.id, QUIZ_SIZE) ? <span className="ok-icon">{quizBest(p, m.id)}/{QUIZ_SIZE}</span> : quizBest(p, m.id) > 0 ? `${quizBest(p, m.id)}/${QUIZ_SIZE}` : <Minus size={14} aria-label="not taken" className="muted" />}</td>
                     <td>{p.labs?.[m.id] ? <Check size={14} aria-label="solved" className="ok-icon" /> : <Minus size={14} aria-label="not solved" className="muted" />}</td>
                     <td>{p.games[m.id] ? `${p.games[m.id]} pts` : <Minus size={14} aria-label="not played" className="muted" />}</td>
                     <td style={{ minWidth: 120 }}><Progress value={moduleProgress(p, m.id)} name={`${m.title} progress`} /></td>

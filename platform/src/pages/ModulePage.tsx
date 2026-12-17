@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Clock, FileQuestion, Layers } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Clock, FileQuestion } from 'lucide-react';
 import { ALL_MODULES, findModule } from '../data/curriculum';
 import { categoryOf, readingMinutes } from '../data/categories';
-import { LEVELS, LevelId, QuizQuestion } from '../data/types';
+import type { LevelId, QuizQuestion } from '../data/types';
 import { GAME_TYPE_LABEL, GamePlayer } from '../games/GamePlayer';
 import { GaGameFrame } from '../games/GaGameFrame';
 import { GA_GAMES } from '../games/gaGames';
@@ -20,9 +20,12 @@ import { workspace } from '../workspace';
 
 // three.js is large, so the 3D lab loads only when a module page opens
 const LabPanel = lazy(() => import('../labs/LabPanel'));
-import { levelDone, progress, useProgress } from '../progress';
+import { lessonRead, progress, quizPassed, useProgress } from '../progress';
 
-function Quiz({ questions, quizKey }: { questions: QuizQuestion[]; quizKey: string }) {
+const LEVEL_ORDER: LevelId[] = ['beginner', 'intermediate', 'advanced'];
+
+/** One quiz per topic. Each question remembers which stored level it came from, so scores are saved per level. */
+function Quiz({ questions, keys, quizKey }: { questions: QuizQuestion[]; keys: string[]; quizKey: string }) {
   const [answers, setAnswers] = useState<(number | null)[]>(questions.map(() => null));
   // show options in a random order each time the quiz opens, so the answer is never always first
   const orders = useMemo(() => questions.map((q) => shuffle(q.options.map((_, i) => i))), [questions, quizKey]);
@@ -33,8 +36,12 @@ function Quiz({ questions, quizKey }: { questions: QuizQuestion[]; quizKey: stri
     setAnswers(questions.map(() => null));
   }, [quizKey, questions]);
   useEffect(() => {
-    if (submitted) progress.recordQuiz(quizKey, score);
-  }, [submitted, score, quizKey]);
+    if (!submitted) return;
+    for (const k of new Set(keys)) {
+      progress.recordQuiz(k, answers.filter((a, i) => keys[i] === k && a === questions[i].answer).length);
+    }
+  }, [submitted, answers, keys, questions]);
+  const pass = Math.ceil(questions.length / 2);
 
   return (
     <div className="quiz">
@@ -65,7 +72,7 @@ function Quiz({ questions, quizKey }: { questions: QuizQuestion[]; quizKey: stri
       {submitted && (
         <div className="quiz-result">
           <span>
-            {score}/{questions.length} correct. {score >= 1 ? 'Level passed.' : 'Get at least one right to pass this level.'}
+            {score}/{questions.length} correct. {score >= pass ? 'Quiz passed.' : `Get at least ${pass} right to pass.`}
           </span>
           <button className="btn btn-secondary btn-flat" onClick={() => setAnswers(questions.map(() => null))}>Retry</button>
         </div>
@@ -78,11 +85,9 @@ export function ModulePage() {
   const { id = '' } = useParams();
   const p = useProgress();
   const found = findModule(id);
-  const [level, setLevel] = useState<LevelId>(p.level);
   const [gameKey, setGameKey] = useState(0);
 
   useEffect(() => {
-    setLevel(progress.get().level);
     setGameKey((k) => k + 1);
   }, [id]);
   useEffect(() => {
@@ -111,8 +116,12 @@ export function ModulePage() {
       </div>
     );
   const { module, track } = found;
-  const lesson = module.levels[level];
-  const key = `${module.id}:${level}`;
+  // the stored content is split into three levels; the page shows it as one lesson and one quiz
+  const lessons = LEVEL_ORDER.map((l) => module.levels[l]);
+  const covers = lessons.map((l) => l.topics).join('; ');
+  const points = lessons.flatMap((l) => l.points);
+  const quiz = LEVEL_ORDER.flatMap((l) => module.levels[l].quiz);
+  const quizKeys = LEVEL_ORDER.flatMap((l) => module.levels[l].quiz.map(() => `${module.id}:${l}`));
   const gaGame = GA_GAMES[module.id];
   const idx = ALL_MODULES.findIndex((m) => m.module.id === module.id);
   const prev = ALL_MODULES[idx - 1];
@@ -121,8 +130,8 @@ export function ModulePage() {
   const posInTrack = track.modules.findIndex((m) => m.id === module.id);
   const prereq = posInTrack > 0 ? track.modules[posInTrack - 1] : undefined;
   const related = track.modules.filter((m) => m.id !== module.id).slice(0, 3);
-  const levelLabel = LEVELS.find((l) => l.id === level)!.label;
-  const passed = levelDone(p, module.id, level);
+  const read = lessonRead(p, module.id);
+  const passed = quizPassed(p, module.id, quiz.length);
 
   return (
     <div className="article-layout">
@@ -134,24 +143,24 @@ export function ModulePage() {
             <Link to={`/track/${track.slug}`} className="muted">{track.title}</Link>
             {cat && <><span>·</span><span>{cat.title}</span></>}
             <span>·</span>
-            <span className="meta-item"><Clock size={12} aria-hidden /> {readingMinutes(module, level)} min read</span>
-            <span>·</span>
-            <span className="meta-item"><Layers size={12} aria-hidden /> 3 levels</span>
+            <span className="meta-item"><Clock size={12} aria-hidden /> {readingMinutes(module)} min read</span>
           </div>
           <h1><span className="topic-num">{module.id}</span> {module.title}</h1>
           <p className="lead">{module.summary}</p>
           <div className="article-actions">
             <BookmarkButton id={module.id} title={module.title} withLabel />
-            <div className="level-status" aria-label="Level completion">
-              {LEVELS.map((l) => {
-                const done = levelDone(p, module.id, l.id);
-                return (
-                  <span key={l.id} className={`level-chip${done ? ' done' : ''}`} title={done ? `${l.label}: completed` : `${l.label}: not completed`}>
-                    {done ? <CheckCircle2 size={12} /> : <Circle size={12} />} {l.label}
-                    <span className="sr-only">{done ? ' completed' : ' not completed'}</span>
-                  </span>
-                );
-              })}
+            <div className="level-status" aria-label="Topic completion">
+              {[
+                { label: 'Read', done: read },
+                { label: 'Quiz', done: passed },
+                { label: 'Lab', done: !!p.labs?.[module.id] },
+                { label: 'Game', done: !!p.games[module.id] },
+              ].map((c) => (
+                <span key={c.label} className={`level-chip${c.done ? ' done' : ''}`} title={`${c.label}: ${c.done ? 'done' : 'not done'}`}>
+                  {c.done ? <CheckCircle2 size={12} /> : <Circle size={12} />} {c.label}
+                  <span className="sr-only">{c.done ? ' done' : ' not done'}</span>
+                </span>
+              ))}
             </div>
           </div>
         </header>
@@ -172,38 +181,27 @@ export function ModulePage() {
           </div>
         )}
 
-        <div className="level-tabs">
-          <span className="muted small">Level</span>
-          <div className="segmented" role="tablist" aria-label="Lesson level">
-            {LEVELS.map((l) => (
-              <button key={l.id} role="tab" aria-selected={level === l.id} onClick={() => setLevel(l.id)}>
-                {l.label} {levelDone(p, module.id, l.id) ? <Check size={12} aria-label="completed" /> : null}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <section id="key-ideas" className="article-section">
           <h2>Key ideas</h2>
-          <Callout kind="definition" title={`${levelLabel} level covers`}>
-            <p><RichText text={lesson.topics} /></p>
+          <Callout kind="definition" title="Covers">
+            <p><RichText text={covers} /></p>
           </Callout>
           <ul className="prose-list">
-            {lesson.points.map((pt) => <li key={pt}><RichText text={pt} /></li>)}
+            {points.map((pt) => <li key={pt}><RichText text={pt} /></li>)}
           </ul>
           <div className="lesson-foot">
-            {p.lessons[key] ? (
+            {read ? (
               <span className="done-mark"><CheckCircle2 size={14} /> Marked as read</span>
             ) : (
-              <button className="btn btn-secondary btn-flat" onClick={() => progress.markLesson(key)}><Check size={14} /> Mark as read</button>
+              <button className="btn btn-secondary btn-flat" onClick={() => progress.markTopicRead(module.id)}><Check size={14} /> Mark as read</button>
             )}
-            <span className="muted small">{passed ? `${levelLabel} level completed.` : 'Read the key ideas and pass the quiz to complete this level.'}</span>
+            <span className="muted small">{read && passed ? 'Lesson and quiz done.' : 'Read the key ideas and pass the quiz below.'}</span>
           </div>
         </section>
 
         <section id="check" className="article-section">
           <h2>Check yourself</h2>
-          <Quiz key={key} questions={lesson.quiz} quizKey={key} />
+          <Quiz key={module.id} questions={quiz} keys={quizKeys} quizKey={module.id} />
         </section>
 
       {LABS[module.id] && (

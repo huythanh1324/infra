@@ -22,9 +22,8 @@ export function TopicCard({ module, track, showCategory = true }: { module: Modu
       <h3>{module.title}</h3>
       <p>{module.summary}</p>
       <div className="meta-row">
-        <span className="badge">3 levels</span>
         {track.exam && <span className="badge badge-accent">{track.exam.code}</span>}
-        <span className="meta-item"><Clock size={12} aria-hidden /> ~{topicMinutes(module, p.level)} min</span>
+        <span className="meta-item"><Clock size={12} aria-hidden /> ~{topicMinutes(module)} min</span>
         <span className="meta-item"><Gamepad2 size={12} aria-hidden /> Lab + game</span>
         {pct >= 1 && <span className="done-mark"><CheckCircle2 size={12} /> Completed</span>}
       </div>

@@ -15,7 +15,7 @@ export function PathsPage() {
     <div className="page">
       <div className="page-head">
         <h1>Learning paths</h1>
-        <p className="lead">A path picks topics across tracks in an order that builds on itself. Each topic runs from Beginner to Advanced.</p>
+        <p className="lead">A path picks topics across tracks in an order that builds on itself.</p>
       </div>
       {started.length > 0 && (
         <>
@@ -87,7 +87,7 @@ export function PathPage() {
                 <div className="meta-row" style={{ marginTop: 8 }}>
                   <span className={`badge${state === 'done' ? ' badge-success' : state === 'next' ? ' badge-accent' : ''}`}>{stateLabel}</span>
                   {i > 0 && <span>Builds on step {i}</span>}
-                  <span>~{topicMinutes(module, p.level)} min</span>
+                  <span>~{topicMinutes(module)} min</span>
                   {s.pct > 0 && s.pct < 1 && <span>{Math.round(s.pct * 100)}% done</span>}
                 </div>
               </Link>
