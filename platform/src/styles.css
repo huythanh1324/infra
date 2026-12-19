@@ -259,6 +259,41 @@
 .ll-readout .bad b { color: var(--danger-text); }
 .ll-panel .lab { margin-top: 4px; }
 @media (max-width: 640px) { .ll-step-build { margin-left: 0; } .ll-readout { margin-left: 0; } }
-/* every drawn piece casts the same soft shadow on the dot paper, like the 3D labs' isometric scenes */
-.ll-stage > rect:not(.ll-bg), .ll-stage g > rect:not(.ll-face) { filter: url(#ll-soft); }
-.ll-stage text { paint-order: stroke; }
+/* The lab look (after designed-to-scale.vercel.app): cream isometric grid paper, pastel pieces with thick ink
+   outlines, monospace labels, pill buttons with a hard ink shadow. It stays the same in light and dark themes. */
+.ll-stage { font-family: var(--font-mono, "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace); border: 1.5px solid #1d1b18; }
+.ll-stage text { letter-spacing: -0.01em; }
+.ll-stage rect[stroke]:not(.ll-bg) { stroke: #1d1b18; stroke-width: 2px; }
+.ll-stage > rect[stroke]:not(.ll-bg), .ll-stage g > rect[stroke]:not(.ll-face) { filter: url(#ll-soft); }
+.ll-panel, .lab-card { background: #f4ebe0; color: #1d1b18; font-family: var(--font-mono, "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace); }
+:is(.ll-panel, .lab-card) .muted, :is(.ll-panel, .lab-card) .ll-live, :is(.ll-panel, .lab-card) .ll-follow { color: #6b6257; }
+:is(.ll-panel, .lab-card) .badge { background: #e9dcf7; border: 1.5px solid #1d1b18; color: #1d1b18; border-radius: 999px; font-weight: 600; }
+:is(.ll-panel, .lab-card) .ll-try { color: #1d1b18; }
+.ll-btn { font-family: inherit; font-size: 0.78rem; background: #fffaf2; color: #1d1b18; border: 1.5px solid #1d1b18; border-radius: 8px; box-shadow: 0 2px 0 #1d1b18; transition: transform .08s, box-shadow .08s; }
+.ll-btn:hover:not(:disabled) { border-color: #1d1b18; background: #fff; }
+.ll-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 #1d1b18; }
+.ll-btn.on { background: #cfe6b0; border-color: #1d1b18; color: #1d1b18; font-weight: 600; }
+.ll-btn:disabled { opacity: .4; box-shadow: none; }
+.ll-slider, .ll-readout { font-size: 0.78rem; color: #6b6257; }
+.ll-readout b { color: #1d1b18; }
+.ll-readout .good b { color: #2f7a3e; }
+.ll-readout .bad b { color: #b5402b; }
+.ll-slider input { accent-color: #1d1b18; }
+.ll-steps { background: #efe4d6; border-color: #1d1b18; font-family: var(--font-mono, "JetBrains Mono Variable", ui-monospace, monospace); }
+.ll-step { background: #fffaf2; color: #1d1b18; border: 1.5px solid #1d1b18; font-family: inherit; font-size: 0.74rem; box-shadow: 0 2px 0 #1d1b18; }
+.ll-step:hover { border-color: #1d1b18; background: #fff; }
+.ll-step.active { background: #cfe6b0; border-color: #1d1b18; color: #1d1b18; font-weight: 600; }
+.ll-step-n { border: 1.5px solid #1d1b18; background: #fffaf2; color: #1d1b18; width: 18px; height: 18px; }
+.ll-step.active .ll-step-n { background: #1d1b18; color: #cfe6b0; }
+:is(.ll-panel, .lab-card) .lab-goal, :is(.ll-panel, .lab-card) .lab-note { background: #fffaf2; color: #1d1b18; border: 1.5px solid #1d1b18; }
+:is(.ll-panel, .lab-card) .lab-note-ok { background: #cfe6b0; }
+:is(.ll-panel, .lab-card) .lab-scene { border: 1.5px solid #1d1b18; }
+:is(.ll-panel, .lab-card) .lab-side, :is(.ll-panel, .lab-card) .lab-side .muted { color: #1d1b18; }
+:is(.ll-panel, .lab-card) .lab-part { border-color: #e0d0ba; }
+:is(.ll-panel, .lab-card) .meter { background: #fffaf2; border: 1.5px solid #1d1b18; color: #1d1b18; }
+:is(.ll-panel, .lab-card) .lab-stepper button { background: #fffaf2; color: #1d1b18; border: 1.5px solid #1d1b18; box-shadow: 0 2px 0 #1d1b18; }
+:is(.ll-panel, .lab-card) .btn-ghost { background: #fffaf2; color: #1d1b18; border: 1.5px solid #1d1b18; box-shadow: 0 2px 0 #1d1b18; }
+/* the 3D labs' floating labels become inked pills too */
+.lab-label { font-family: var(--font-mono, "JetBrains Mono Variable", ui-monospace, monospace); color: #1d1b18; background: #fffaf2; border: 2px solid #1d1b18; border-radius: 999px; padding: 1px 9px; }
+.lab-label[data-status='hot'] { color: #1d1b18; border-color: #1d1b18; background: #f6c9c0; }
+:is(.ll-panel, .lab-card) :is(h2, h3, h4, b, strong) { color: #1d1b18; }

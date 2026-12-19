@@ -11,13 +11,23 @@ function mat(color: string, opts: Partial<THREE.MeshStandardMaterialParameters> 
   return new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...opts });
 }
 
+// every part is outlined in ink, like the hand-inked isometric diagrams the labs are styled after
+const INK = new THREE.LineBasicMaterial({ color: '#1d1b18' });
+const edgeCache = new WeakMap<THREE.BufferGeometry, THREE.EdgesGeometry>();
 function add(g: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geometry, material);
   m.position.set(x, y, z);
   m.castShadow = true;
   m.receiveShadow = true;
+  let edges = edgeCache.get(geometry);
+  if (!edges) { edges = new THREE.EdgesGeometry(geometry, 35); edgeCache.set(geometry, edges); }
+  m.add(new THREE.LineSegments(edges, INK));
   g.add(m);
   return m;
+}
+/** Soften a part's colour toward cream, for the pastel look. */
+function pastel(hex: string) {
+  return '#' + new THREE.Color(hex).lerp(new THREE.Color('#fffaf2'), 0.3).getHexString();
 }
 
 const DARK = '#2b2a33';
@@ -25,7 +35,7 @@ const LIGHT = '#fffaf2';
 
 export function makeShape(shape: Shape, color: string): THREE.Group {
   const g = new THREE.Group();
-  const body = mat(color);
+  const body = mat(pastel(color));
   const dark = mat(DARK);
   const light = mat(LIGHT, { emissive: '#fff4d6', emissiveIntensity: 0.35 });
 

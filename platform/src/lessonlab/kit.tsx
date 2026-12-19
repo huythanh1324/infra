@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 're
 
 export const K = {
   cpu: '#c98a12', mem: '#2f7fa8', disk: '#b4487f', os: '#6e55c2', net: '#23895a', proc: '#cf5a35',
-  ink: '#3a332a', dim: '#857a6b', line: '#e3d4bf', card: '#fffaf2', bg: '#f4ebe0',
+  ink: '#1d1b18', dim: '#7d7265', line: '#e3d4bf', card: '#fffaf2', bg: '#f4ebe0',
   good: '#2f8f4e', bad: '#c8553d', task: '#a8650b',
 };
 export const MONO = '"JetBrains Mono Variable", "JetBrains Mono", Menlo, Consolas, monospace';
@@ -16,16 +16,19 @@ export function Stage({ h = 320, children, label }: { h?: number; children: Reac
   return (
     <svg className="ll-stage" viewBox={`0 0 800 ${h}`} role="img" aria-label={label}>
       <defs>
-        {/* isometric dot paper, and the soft shadow every raised piece casts on it */}
-        <pattern id="ll-dots" width="28" height="16" patternUnits="userSpaceOnUse">
-          <circle cx="0" cy="0" r="1.1" fill="#d9c8b0" /><circle cx="14" cy="8" r="1.1" fill="#d9c8b0" />
-          <circle cx="28" cy="0" r="1.1" fill="#d9c8b0" /><circle cx="0" cy="16" r="1.1" fill="#d9c8b0" /><circle cx="28" cy="16" r="1.1" fill="#d9c8b0" />
+        {/* isometric grid paper, and the soft shadow every raised piece casts on it */}
+        <pattern id="ll-dots" width="56" height="32" patternUnits="userSpaceOnUse">
+          <path d="M0 0L56 32M56 0L0 32" stroke="#e4d6c2" strokeWidth="1" />
         </pattern>
+        <radialGradient id="ll-glow" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stopColor="#fbf5ec" stopOpacity="0.9" /><stop offset="100%" stopColor="#f4ebe0" stopOpacity="0" />
+        </radialGradient>
         <filter id="ll-soft" x="-20%" y="-20%" width="140%" height="160%">
           <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#7a5a32" floodOpacity="0.18" />
         </filter>
       </defs>
       <rect className="ll-bg" x={0} y={0} width={800} height={h} fill="url(#ll-dots)" />
+      <rect className="ll-bg" x={0} y={0} width={800} height={h} fill="url(#ll-glow)" />
       {children}
     </svg>
   );
@@ -56,13 +59,13 @@ export function mix(a: string, b: string, t: number) {
  */
 export function Slab({ x, y, w, h, color, on = false, r = 10, depth = 7 }: { x: number; y: number; w: number; h: number; color: string; on?: boolean; r?: number; depth?: number }) {
   const lift = on ? 2 : 0;
-  const face = on ? mix(color, '#ffffff', 0.62) : mix(color, '#fffaf2', 0.88);
-  const edge = mix(color, '#3a332a', on ? 0.05 : 0.0);
+  // pastel faces with a thick ink outline, like hand-inked isometric blocks
+  const face = on ? mix(color, '#ffffff', 0.62) : mix(color, '#fffaf2', 0.82);
+  const side = on ? mix(color, '#ffffff', 0.35) : mix(color, '#e9dccb', 0.62);
   return (
     <g transform={`translate(0 ${-lift})`} style={{ transition: 'transform .2s' }}>
-      <rect className="ll-solid" x={x} y={y + depth} width={w} height={h} rx={r} fill={mix(edge, '#fffaf2', on ? 0.1 : 0.45)} />
-      <rect className="ll-face" x={x} y={y} width={w} height={h} rx={r} fill={face} stroke={mix(color, '#fffaf2', on ? 0 : 0.3)} strokeWidth={on ? 2 : 1.5} style={{ transition: 'fill .25s' }} />
-      <rect className="ll-face" x={x + 3} y={y + 2} width={w - 6} height={Math.min(10, h / 3)} rx={Math.max(2, r - 3)} fill="#ffffff" opacity={0.45} />
+      <rect className="ll-solid" x={x} y={y + depth} width={w} height={h} rx={r} fill={side} stroke={K.ink} strokeWidth={2.5} filter="url(#ll-soft)" />
+      <rect className="ll-face" x={x} y={y} width={w} height={h} rx={r} fill={face} stroke={K.ink} strokeWidth={2.5} style={{ transition: 'fill .25s' }} />
     </g>
   );
 }
@@ -92,16 +95,16 @@ export function Box({
   );
 }
 
-export function Arrow({ x1, y1, x2, y2, color = K.dim, dash, w = 2.5, on = true }: { x1: number; y1: number; x2: number; y2: number; color?: string; dash?: string; w?: number; on?: boolean }) {
+export function Arrow({ x1, y1, x2, y2, color: _color, dash, w = 2.5, on = true }: { x1: number; y1: number; x2: number; y2: number; color?: string; dash?: string; w?: number; on?: boolean }) {
   const id = `ll-arrow${useId().replace(/:/g, '')}`;
   return (
-    <g opacity={on ? 1 : 0.2} style={{ transition: 'opacity .3s' }}>
+    <g opacity={on ? 1 : 0.18} style={{ transition: 'opacity .3s' }}>
       <defs>
         <marker id={id} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0L10 5L0 10z" fill={color} />
+          <path d="M0 0L10 5L0 10z" fill={K.ink} />
         </marker>
       </defs>
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={w} strokeDasharray={dash} markerEnd={`url(#${id})`} />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={K.ink} strokeWidth={w} strokeDasharray={dash} strokeLinecap="round" markerEnd={`url(#${id})`} />
     </g>
   );
 }
@@ -110,7 +113,7 @@ export function Arrow({ x1, y1, x2, y2, color = K.dim, dash, w = 2.5, on = true 
 export function Packet({ x1, y1, x2, y2, run, color = K.task, ms = 700 }: { x1: number; y1: number; x2: number; y2: number; run: number; color?: string; ms?: number }) {
   if (!run) return null;
   return (
-    <circle key={run} r={7} fill={color} stroke="#fffaf2" strokeWidth={2.5} filter="url(#ll-soft)">
+    <circle key={run} r={7} fill={mix(color, '#ffffff', 0.25)} stroke={K.ink} strokeWidth={2.5}>
       <animate attributeName="cx" from={x1} to={x2} dur={`${ms}ms`} fill="freeze" />
       <animate attributeName="cy" from={y1} to={y2} dur={`${ms}ms`} fill="freeze" />
       <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur={`${ms}ms`} fill="freeze" />
