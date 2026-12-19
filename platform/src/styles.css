@@ -224,3 +224,38 @@
 .book-lesson.active { border-color: var(--accent, #7c5cff); box-shadow: inset 3px 0 0 var(--accent, #7c5cff); }
 .book-frame-wrap { margin: 8px 0; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: #1d2b27; }
 .book-frame { display: block; width: 100%; aspect-ratio: 16 / 10; border: 0; }
+
+/* ---------- Watch and explore: the lesson player with its lab underneath (src/lessonlab) ---------- */
+.ll-card { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin: 8px 0; background: var(--surface); }
+.ll-card .ll-frame { margin: 0; border: 0; border-radius: 0; }
+.ll-steps { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg); }
+.ll-step { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+.ll-step:hover { border-color: var(--accent-line, var(--accent)); }
+.ll-step.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.ll-step-n { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, currentColor 15%, transparent); font-size: 10px; font-weight: 600; }
+.ll-step-build { margin-left: auto; }
+.ll-panel { padding: 12px 14px 14px; }
+.ll-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ll-head h3 { margin: 0; font-size: var(--text-md, 1rem); }
+.ll-live { font-size: var(--text-xs); color: var(--muted); }
+.ll-live.on::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--success, #2f8f4e); margin-right: 5px; vertical-align: 1px; animation: ll-pulse 1.4s ease-in-out infinite; }
+@keyframes ll-pulse { 50% { opacity: .3; } }
+.ll-follow { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--muted); cursor: pointer; }
+.ll-try { margin: 8px 0; font-size: var(--text-sm); }
+.ll-scene { animation: ll-in .25s ease-out; }
+@keyframes ll-in { from { opacity: 0; transform: translateY(4px); } }
+.ll-stage { display: block; width: 100%; height: auto; background: var(--lab-bg); border: 1px solid var(--lab-line); border-radius: var(--radius-lg); font-family: inherit; user-select: none; }
+.ll-stage [role='button']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ll-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; }
+.ll-btn { height: 30px; padding: 0 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.ll-btn:hover:not(:disabled) { border-color: var(--accent-line, var(--accent)); }
+.ll-btn.on { background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent)); border-color: var(--accent); color: var(--text); font-weight: 500; }
+.ll-btn:disabled { opacity: .45; cursor: default; }
+.ll-slider { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); }
+.ll-slider input { width: 130px; accent-color: var(--accent); }
+.ll-readout { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--text-sm); color: var(--muted); margin-left: auto; }
+.ll-readout b { color: var(--text); font-variant-numeric: tabular-nums; }
+.ll-readout .good b { color: var(--success-text); }
+.ll-readout .bad b { color: var(--danger-text); }
+.ll-panel .lab { margin-top: 4px; }
+@media (max-width: 640px) { .ll-step-build { margin-left: 0; } .ll-readout { margin-left: 0; } }

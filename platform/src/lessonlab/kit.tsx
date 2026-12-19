@@ -1,0 +1,140 @@
+/**
+ * Drawing pieces for the lesson labs: small interactive SVG scenes that show the idea the lesson is explaining.
+ * They keep the cream look of the 3D labs in both themes. Colours mean the same thing as in the lessons.
+ */
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+
+export const K = {
+  cpu: '#c98a12', mem: '#2f7fa8', disk: '#b4487f', os: '#6e55c2', net: '#23895a', proc: '#cf5a35',
+  ink: '#3a332a', dim: '#857a6b', line: '#e3d4bf', card: '#fffaf2', bg: '#f4ebe0',
+  good: '#2f8f4e', bad: '#c8553d', task: '#a8650b',
+};
+export const MONO = '"JetBrains Mono Variable", "JetBrains Mono", Menlo, Consolas, monospace';
+
+/** The drawing area. Width is always 800 units; the height is set per scene. */
+export function Stage({ h = 320, children, label }: { h?: number; children: ReactNode; label: string }) {
+  return (
+    <svg className="ll-stage" viewBox={`0 0 800 ${h}`} role="img" aria-label={label}>
+      {children}
+    </svg>
+  );
+}
+
+export function Txt({
+  x, y, children, size = 15, color = K.ink, anchor = 'middle', weight = 500, mono = false, style,
+}: {
+  x: number; y: number; children: ReactNode; size?: number; color?: string; anchor?: 'start' | 'middle' | 'end';
+  weight?: number; mono?: boolean; style?: CSSProperties;
+}) {
+  return (
+    <text x={x} y={y} fontSize={size} fill={color} textAnchor={anchor} fontWeight={weight} fontFamily={mono ? MONO : undefined} style={style}>
+      {children}
+    </text>
+  );
+}
+
+/** A rounded box centred on (x, y). */
+export function Box({
+  x, y, w, h, label, sub, color = K.ink, on = false, dim = false, onClick, mono = false, size = 15, title,
+}: {
+  x: number; y: number; w: number; h: number; label?: ReactNode; sub?: ReactNode; color?: string; on?: boolean; dim?: boolean;
+  onClick?: () => void; mono?: boolean; size?: number; title?: string;
+}) {
+  return (
+    <g
+      transform={`translate(${x} ${y})`}
+      opacity={dim ? 0.35 : 1}
+      onClick={onClick}
+      style={{ cursor: onClick ? 'pointer' : undefined, transition: 'opacity .3s' }}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
+    >
+      {title && <title>{title}</title>}
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={10} fill={on ? color + '33' : K.card} stroke={color} strokeWidth={on ? 3 : 2} style={{ transition: 'fill .25s, stroke-width .25s' }} />
+      {label != null && <Txt x={0} y={sub != null ? -3 : size * 0.35} size={size} weight={600} mono={mono}>{label}</Txt>}
+      {sub != null && <Txt x={0} y={size * 0.35 + 14} size={Math.round(size * 0.78)} color={K.dim} mono={mono}>{sub}</Txt>}
+    </g>
+  );
+}
+
+export function Arrow({ x1, y1, x2, y2, color = K.dim, dash, w = 2.5, on = true }: { x1: number; y1: number; x2: number; y2: number; color?: string; dash?: string; w?: number; on?: boolean }) {
+  const id = `ll-arrow${useId().replace(/:/g, '')}`;
+  return (
+    <g opacity={on ? 1 : 0.2} style={{ transition: 'opacity .3s' }}>
+      <defs>
+        <marker id={id} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill={color} />
+        </marker>
+      </defs>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={w} strokeDasharray={dash} markerEnd={`url(#${id})`} />
+    </g>
+  );
+}
+
+/** A dot that slides from (x1,y1) to (x2,y2) each time `run` changes. */
+export function Packet({ x1, y1, x2, y2, run, color = K.task, ms = 700 }: { x1: number; y1: number; x2: number; y2: number; run: number; color?: string; ms?: number }) {
+  if (!run) return null;
+  return (
+    <circle key={run} r={7} fill={color}>
+      <animate attributeName="cx" from={x1} to={x2} dur={`${ms}ms`} fill="freeze" />
+      <animate attributeName="cy" from={y1} to={y2} dur={`${ms}ms`} fill="freeze" />
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur={`${ms}ms`} fill="freeze" />
+    </circle>
+  );
+}
+
+/** One clickable bit cell. */
+export function Bit({ x, y, v, onClick, color = K.cpu, w = 56, h = 56, weight }: { x: number; y: number; v: 0 | 1; onClick?: () => void; color?: string; w?: number; h?: number; weight?: ReactNode }) {
+  return (
+    <g transform={`translate(${x} ${y})`} onClick={onClick} style={{ cursor: onClick ? 'pointer' : undefined }} role={onClick ? 'button' : undefined}
+      aria-label={onClick ? `bit ${v}, click to flip` : undefined}>
+      {weight != null && <Txt x={w / 2} y={-10} size={13} color={K.dim} mono>{weight}</Txt>}
+      <rect x={2} y={0} width={w - 4} height={h} rx={7} fill={v ? color + '44' : K.card} stroke={color} strokeWidth={2} style={{ transition: 'fill .2s' }} />
+      <Txt x={w / 2} y={h * 0.66} size={24} weight={700} mono>{v}</Txt>
+    </g>
+  );
+}
+
+/** Buttons and readouts under the drawing. */
+export function Controls({ children }: { children: ReactNode }) {
+  return <div className="ll-controls">{children}</div>;
+}
+export function Btn({ children, onClick, on, disabled, title }: { children: ReactNode; onClick: () => void; on?: boolean; disabled?: boolean; title?: string }) {
+  return (
+    <button type="button" className={`ll-btn${on ? ' on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={on} title={title}>
+      {children}
+    </button>
+  );
+}
+export function Slider({ label, value, min, max, step = 1, onChange, fmt }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; fmt?: (v: number) => string }) {
+  return (
+    <label className="ll-slider">
+      <span>{label}: <b>{fmt ? fmt(value) : value}</b></span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  );
+}
+export function Readout({ items }: { items: [string, ReactNode, boolean?][] }) {
+  return (
+    <div className="ll-readout">
+      {items.map(([k, v, good]) => (
+        <span key={k} className={good === undefined ? '' : good ? 'good' : 'bad'}>{k}: <b>{v}</b></span>
+      ))}
+    </div>
+  );
+}
+
+/** Calls fn every `ms` while `on` is true. */
+export function useTicker(on: boolean, ms: number, fn: () => void) {
+  const f = useRef(fn);
+  f.current = fn;
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => f.current(), ms);
+    return () => clearInterval(t);
+  }, [on, ms]);
+}
+
+export const bits8 = (n: number) => Array.from({ length: 8 }, (_, i) => ((n >> (7 - i)) & 1) as 0 | 1);
+export const hex = (n: number, digits = 2) => '0x' + n.toString(16).toUpperCase().padStart(digits, '0');
