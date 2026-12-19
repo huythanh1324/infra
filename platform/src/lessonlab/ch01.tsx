@@ -108,7 +108,7 @@ function Link() {
             })}
           </g>
         ))}
-        <rect x={40} y={222} width={720} height={82} rx={10} fill={errors.length ? '#fff0ec' : '#eef7ef'} stroke={errors.length ? K.bad : K.good} />
+        <rect x={40} y={222} width={720} height={82} rx={10} fill={errors.length ? K.bad + '22' : K.good + '22'} stroke={errors.length ? K.bad : K.good} />
         {errors.length ? (
           errors.slice(0, 3).map((e, i) => <Txt key={e} x={60} y={250 + i * 22} anchor="start" size={14} mono color={K.bad}>ld: error: {e}</Txt>)
         ) : (

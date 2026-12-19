@@ -100,8 +100,8 @@ export function ModulePage() {
 
   const toc = useMemo<TocItem[]>(
     () => [
+      ...(found?.module.lessons?.length ? [{ id: 'watch', label: 'Lesson and lab' }] : []),
       { id: 'key-ideas', label: 'Key ideas' },
-      ...(found?.module.lessons?.length ? [{ id: 'watch', label: 'Watch and explore' }] : []),
       { id: 'check', label: 'Check yourself' },
       // with a lesson, the 3D lab lives inside "Watch and explore", after the teaching
       ...(found && LABS[found.module.id] && !found.module.lessons?.length ? [{ id: 'lab', label: '3D lab' }] : []),
@@ -140,8 +140,7 @@ export function ModulePage() {
   return (
     <div className="article-layout">
       <ReadingProgress />
-      <article className="article module-page">
-        <header className="article-head">
+        <header className="article-head module-head">
           <div className="meta-row">
             <TrackDot color={track.color} />
             <Link to={`/track/${track.slug}`} className="muted">{track.title}</Link>
@@ -168,6 +167,24 @@ export function ModulePage() {
             </div>
           </div>
         </header>
+        {module.lessons && module.lessons.length > 0 && (
+          <Suspense fallback={<section id="watch" className="lesson-study"><div className="lab-loading">Loading the lesson…</div></section>}>
+          <LessonLab
+            key={module.id}
+            lessons={module.lessons}
+            build={LABS[module.id] && {
+              title: LABS[module.id].title,
+              intro: LABS[module.id].intro,
+              node: (
+                <Suspense fallback={<div className="lab-loading">Loading the 3D lab…</div>}>
+                  <LabPanel key={module.id} moduleId={module.id} spec={LABS[module.id]} color={track.color} />
+                </Suspense>
+              ),
+            }}
+          />
+          </Suspense>
+        )}
+      <article className="article module-page">
 
         {prereq && (
           <Callout kind="tip" title="Before you start">
@@ -203,23 +220,6 @@ export function ModulePage() {
           </div>
         </section>
 
-        {module.lessons && module.lessons.length > 0 && (
-          <Suspense fallback={<section id="watch" className="article-section"><h2>Watch and explore</h2><div className="lab-loading">Loading the lesson…</div></section>}>
-          <LessonLab
-            key={module.id}
-            lessons={module.lessons}
-            build={LABS[module.id] && {
-              title: LABS[module.id].title,
-              intro: LABS[module.id].intro,
-              node: (
-                <Suspense fallback={<div className="lab-loading">Loading the 3D lab…</div>}>
-                  <LabPanel key={module.id} moduleId={module.id} spec={LABS[module.id]} color={track.color} />
-                </Suspense>
-              ),
-            }}
-          />
-          </Suspense>
-        )}
 
         <section id="check" className="article-section">
           <h2>Check yourself</h2>

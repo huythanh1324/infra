@@ -104,31 +104,3 @@ function credit(p, t0, D) {
 // A wide card for multiple-choice quick checks: BAND squeezes the prompt beside four options.
 const WIDE = (y = 500) => ({ x: 160, y, w: 1280, cls: 'side' });
 
-// Lesson lab bridge. When a lesson plays inside the platform (in an iframe), tell the page which beat is on screen,
-// so the lab beside the player can show the same idea; and let the page jump the lesson to a beat.
-// Messages out: { type: 'papermorph:beat', book, chapter, beat, index, playing }. In: { type: 'papermorph:seek', beat } and { type: 'papermorph:pause' }.
-(() => {
-  if (window.parent === window) return;
-  const book = (location.pathname.match(/([^/]+)\/ch\d+\/(index\.html)?$/) || [])[1];
-  let last = '';
-  const tell = (force) => {
-    if (typeof P === 'undefined' || typeof BEATS === 'undefined' || !BEATS[P.i]) return;
-    const b = BEATS[P.i], msg = { type: 'papermorph:beat', book, chapter: CHAPTER.number, beat: b.id ?? b[0], index: P.i, playing: !!P.playing, started: !!P.started };
-    const key = JSON.stringify(msg);
-    if (!force && key === last) return;
-    last = key;
-    try { window.parent.postMessage(msg, location.origin); } catch {}
-  };
-  setInterval(() => tell(false), 250);
-  setInterval(() => tell(true), 2000);
-  window.addEventListener('message', (e) => {
-    if (e.origin !== location.origin || e.source !== window.parent) return;
-    if (e.data?.type === 'papermorph:pause') { if (P.playing) setPlaying(false); tell(true); return; }
-    if (e.data?.type !== 'papermorph:seek') return;
-    const i = BEATS.findIndex((b) => (b.id ?? b[0]) === e.data.beat);
-    if (i < 0) return;
-    if (!P.started) hideCover();
-    seek(i, true);
-    tell(true);
-  });
-})();

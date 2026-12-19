@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { makeShape } from './shapes';
+import { makeShape, setInk } from './shapes';
 import type { LabPart, LabResult } from './types';
 
 interface Props {
@@ -27,7 +27,11 @@ interface Packet {
   falling: number; // seconds since it failed
 }
 
-const BG = '#f4ebe0';
+/** A colour from the site's theme tokens (styles/themes.css), so the scene follows light and dark. */
+function token(name: string, fallback: string) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
 const SPACING_X = 2.6;
 const SPACING_Z = 1.45;
 const SUB_X = 1.4;
@@ -86,13 +90,14 @@ export function LabScene({ parts, count, result, onRemove }: Props) {
     host.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(BG);
+    scene.background = new THREE.Color(token('--lab-bg', '#f8f8fa'));
 
     const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 200);
     camera.position.set(14, 13, 14);
     camera.lookAt(0, 0, 0);
 
-    scene.add(new THREE.HemisphereLight('#fffaf0', '#d9c8b0', 1.6));
+    const hemi = new THREE.HemisphereLight('#ffffff', token('--lab-ground', '#f1f1f4'), 1.6);
+    scene.add(hemi);
     const sun = new THREE.DirectionalLight('#ffffff', 1.6);
     sun.position.set(6, 12, 4);
     sun.castShadow = true;
@@ -100,7 +105,7 @@ export function LabScene({ parts, count, result, onRemove }: Props) {
     Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
     scene.add(sun);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#efe3d3', roughness: 1 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: token('--lab-ground', '#f1f1f4'), roughness: 1 }));
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
@@ -119,12 +124,25 @@ export function LabScene({ parts, count, result, onRemove }: Props) {
     const packetGeo = new THREE.SphereGeometry(0.09, 10, 8);
     const okMat = new THREE.MeshStandardMaterial({ color: '#3a7bd5', emissive: '#3a7bd5', emissiveIntensity: 0.4 });
     const badMat = new THREE.MeshStandardMaterial({ color: '#e0483e', emissive: '#e0483e', emissiveIntensity: 0.5 });
-    const tileMat = new THREE.MeshStandardMaterial({ color: '#fffaf3', roughness: 1 });
+    const tileMat = new THREE.MeshStandardMaterial({ color: token('--lab-tile', '#ffffff'), roughness: 1 });
     const hotTileMat = new THREE.MeshStandardMaterial({ color: '#ffc9b8', emissive: '#ff6a45', emissiveIntensity: 0.25, roughness: 1 });
     const downTileMat = new THREE.MeshStandardMaterial({ color: '#d9d2c6', roughness: 1 });
     const tileGeo = new THREE.BoxGeometry(1.2, 0.08, 1.2);
-    const ghostMat = new THREE.MeshStandardMaterial({ color: '#fffaf3', transparent: true, opacity: 0.45, roughness: 1 });
-    const edgeMat = new THREE.LineBasicMaterial({ color: '#b8a58a' });
+    const ghostMat = new THREE.MeshStandardMaterial({ color: token('--lab-tile', '#ffffff'), transparent: true, opacity: 0.45, roughness: 1 });
+    const edgeMat = new THREE.LineBasicMaterial({ color: token('--lab-ink', '#27272a'), transparent: true, opacity: 0.5 });
+    // the theme can change while the lab is open: recolour the paper, ground, tiles and ink
+    const applyTheme = () => {
+      (scene.background as THREE.Color).set(token('--lab-bg', '#f8f8fa'));
+      hemi.groundColor.set(token('--lab-ground', '#f1f1f4'));
+      (ground.material as THREE.MeshStandardMaterial).color.set(token('--lab-ground', '#f1f1f4'));
+      tileMat.color.set(token('--lab-tile', '#ffffff'));
+      ghostMat.color.set(token('--lab-tile', '#ffffff'));
+      edgeMat.color.set(token('--lab-ink', '#27272a'));
+      setInk(token('--lab-ink', '#27272a'));
+    };
+    applyTheme();
+    const themeObs = new MutationObserver(applyTheme);
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
     const labelEls = new Map<string, HTMLDivElement>();
     // bounds of the placed components in camera space, so the view can frame them snugly
     let bounds = { minX: -3, maxX: 3, minY: -2, maxY: 2 };
@@ -381,6 +399,7 @@ export function LabScene({ parts, count, result, onRemove }: Props) {
     raf = requestAnimationFrame(tick);
 
     return () => {
+      themeObs.disconnect();
       cancelAnimationFrame(raf);
       ro.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointer);
