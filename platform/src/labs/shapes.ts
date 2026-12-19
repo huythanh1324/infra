@@ -12,7 +12,9 @@ function mat(color: string, opts: Partial<THREE.MeshStandardMaterialParameters> 
 }
 
 // every part is outlined in ink, like the hand-inked isometric diagrams the labs are styled after
-const INK = new THREE.LineBasicMaterial({ color: '#1d1b18' });
+const INK = new THREE.LineBasicMaterial({ color: '#27272a' });
+/** Set the outline colour (the theme's --lab-ink). */
+export const setInk = (color: string) => INK.color.set(color);
 const edgeCache = new WeakMap<THREE.BufferGeometry, THREE.EdgesGeometry>();
 function add(g: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geometry, material);
@@ -27,7 +29,7 @@ function add(g: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Mat
 }
 /** Soften a part's colour toward cream, for the pastel look. */
 function pastel(hex: string) {
-  return '#' + new THREE.Color(hex).lerp(new THREE.Color('#fffaf2'), 0.3).getHexString();
+  return '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.25).getHexString();
 }
 
 const DARK = '#2b2a33';

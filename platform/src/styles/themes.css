@@ -28,9 +28,14 @@
   --term-fg: #e4e4e7;
   --overlay: rgba(9, 9, 11, 0.4);
   --shadow-pop: 0 12px 32px rgba(9, 9, 11, 0.12), 0 2px 6px rgba(9, 9, 11, 0.06);
-  /* the 3D labs keep their cream isometric look in both themes */
-  --lab-bg: #f4ebe0;
-  --lab-line: #e6d8c4;
+  /* labs: drawn pieces with ink outlines on an isometric grid, in the site's own colours */
+  --lab-bg: #f8f8fa;
+  --lab-line: #e4e4e7;
+  --lab-ground: #f1f1f4;
+  --lab-tile: #ffffff;
+  --lab-ink: #27272a;
+  --lab-grid: #e9e9ee;
+  --lab-shadow: rgba(9, 9, 11, 0.12);
 }
 
 [data-theme='dark'] {
@@ -60,6 +65,11 @@
   --term-fg: #e4e4e7;
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px #27272a;
-  --lab-bg: #f4ebe0;
+  --lab-bg: #121215;
   --lab-line: #3f3f46;
+  --lab-ground: #18181c;
+  --lab-tile: #26262b;
+  --lab-ink: #a1a1aa;
+  --lab-grid: #1f1f24;
+  --lab-shadow: rgba(0, 0, 0, 0.5);
 }

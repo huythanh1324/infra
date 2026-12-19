@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOOKS } from '../data/books';
 import { BUILD, LESSON_LABS, sceneFor } from '../lessonlab';
+import { LESSON_TEXT } from '../lessonlab/text';
 
 // The chapter pages' source, to check the labs against the beats the lessons really play.
 const pages = import.meta.glob('../../../papermorph/site/*/ch*/index.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -19,6 +20,13 @@ describe('lesson labs', () => {
         expect(lab.beats).toEqual(beatsOf(book.slug, n));
         expect(Object.keys(lab.scenes).length).toBeGreaterThanOrEqual(3);
         for (const k of Object.keys(lab.scenes)) expect(lab.beats).toContain(k);
+      });
+      it(`${book.slug} lesson ${n} has a text section for every lab scene, then a summary`, () => {
+        const text = LESSON_TEXT[book.slug]?.[n];
+        expect(text?.lead).toBeTruthy();
+        const beats = text.sections.map((s) => s.beat);
+        expect(beats).toEqual([...Object.keys(LESSON_LABS[book.slug][n].scenes), 'wrap']);
+        for (const s of text.sections) for (const t of s.text) expect(t).not.toMatch(/\[\[|\{\{/);
       });
     }
   }

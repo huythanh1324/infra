@@ -18,18 +18,14 @@ export function Stage({ h = 320, children, label }: { h?: number; children: Reac
       <defs>
         {/* isometric grid paper, and the soft shadow every raised piece casts on it */}
         <pattern id="ll-dots" width="56" height="32" patternUnits="userSpaceOnUse">
-          <path d="M0 0L56 32M56 0L0 32" stroke="#e4d6c2" strokeWidth="1" />
+          <path className="ll-grid" d="M0 0L56 32M56 0L0 32" stroke="#e4d6c2" strokeWidth="1" />
         </pattern>
-        <radialGradient id="ll-glow" cx="50%" cy="45%" r="65%">
-          <stop offset="0%" stopColor="#fbf5ec" stopOpacity="0.9" /><stop offset="100%" stopColor="#f4ebe0" stopOpacity="0" />
-        </radialGradient>
         <filter id="ll-soft" x="-20%" y="-20%" width="140%" height="160%">
-          <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#7a5a32" floodOpacity="0.18" />
+          <feDropShadow className="ll-shadow" dx="0" dy="4" stdDeviation="3" floodColor="#7a5a32" floodOpacity="0.18" />
         </filter>
       </defs>
       <rect className="ll-bg" x={0} y={0} width={800} height={h} fill="url(#ll-dots)" />
-      <rect className="ll-bg" x={0} y={0} width={800} height={h} fill="url(#ll-glow)" />
-      {children}
+            {children}
     </svg>
   );
 }
@@ -59,13 +55,13 @@ export function mix(a: string, b: string, t: number) {
  */
 export function Slab({ x, y, w, h, color, on = false, r = 10, depth = 7 }: { x: number; y: number; w: number; h: number; color: string; on?: boolean; r?: number; depth?: number }) {
   const lift = on ? 2 : 0;
-  // pastel faces with a thick ink outline, like hand-inked isometric blocks
-  const face = on ? mix(color, '#ffffff', 0.62) : mix(color, '#fffaf2', 0.82);
-  const side = on ? mix(color, '#ffffff', 0.35) : mix(color, '#e9dccb', 0.62);
+  // tinted faces mixed into the page's own background, so they sit right in light and dark themes
+  const face = `color-mix(in srgb, ${color} ${on ? 38 : 12}%, var(--bg))`;
+  const side = `color-mix(in srgb, ${color} ${on ? 70 : 35}%, var(--elevated))`;
   return (
     <g transform={`translate(0 ${-lift})`} style={{ transition: 'transform .2s' }}>
-      <rect className="ll-solid" x={x} y={y + depth} width={w} height={h} rx={r} fill={side} stroke={K.ink} strokeWidth={2.5} filter="url(#ll-soft)" />
-      <rect className="ll-face" x={x} y={y} width={w} height={h} rx={r} fill={face} stroke={K.ink} strokeWidth={2.5} style={{ transition: 'fill .25s' }} />
+      <rect className="ll-solid" x={x} y={y + depth} width={w} height={h} rx={r} style={{ fill: side }} filter="url(#ll-soft)" />
+      <rect className="ll-face" x={x} y={y} width={w} height={h} rx={r} style={{ fill: face, transition: 'fill .25s' }} />
     </g>
   );
 }
@@ -101,10 +97,10 @@ export function Arrow({ x1, y1, x2, y2, color: _color, dash, w = 2.5, on = true 
     <g opacity={on ? 1 : 0.18} style={{ transition: 'opacity .3s' }}>
       <defs>
         <marker id={id} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0L10 5L0 10z" fill={K.ink} />
+          <path className="ll-ink-fill" d="M0 0L10 5L0 10z" fill={K.ink} />
         </marker>
       </defs>
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={K.ink} strokeWidth={w} strokeDasharray={dash} strokeLinecap="round" markerEnd={`url(#${id})`} />
+      <line className="ll-ink" x1={x1} y1={y1} x2={x2} y2={y2} stroke={K.ink} strokeWidth={w} strokeDasharray={dash} strokeLinecap="round" markerEnd={`url(#${id})`} />
     </g>
   );
 }
@@ -113,7 +109,7 @@ export function Arrow({ x1, y1, x2, y2, color: _color, dash, w = 2.5, on = true 
 export function Packet({ x1, y1, x2, y2, run, color = K.task, ms = 700 }: { x1: number; y1: number; x2: number; y2: number; run: number; color?: string; ms?: number }) {
   if (!run) return null;
   return (
-    <circle key={run} r={7} fill={mix(color, '#ffffff', 0.25)} stroke={K.ink} strokeWidth={2.5}>
+    <circle key={run} className="ll-ink" r={7} fill={color} stroke={K.ink} strokeWidth={2.5}>
       <animate attributeName="cx" from={x1} to={x2} dur={`${ms}ms`} fill="freeze" />
       <animate attributeName="cy" from={y1} to={y2} dur={`${ms}ms`} fill="freeze" />
       <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur={`${ms}ms`} fill="freeze" />
