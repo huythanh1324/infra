@@ -259,3 +259,6 @@
 .ll-readout .bad b { color: var(--danger-text); }
 .ll-panel .lab { margin-top: 4px; }
 @media (max-width: 640px) { .ll-step-build { margin-left: 0; } .ll-readout { margin-left: 0; } }
+/* every drawn piece casts the same soft shadow on the dot paper, like the 3D labs' isometric scenes */
+.ll-stage > rect:not(.ll-bg), .ll-stage g > rect:not(.ll-face) { filter: url(#ll-soft); }
+.ll-stage text { paint-order: stroke; }

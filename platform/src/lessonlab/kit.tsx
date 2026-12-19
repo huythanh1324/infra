@@ -15,6 +15,17 @@ export const MONO = '"JetBrains Mono Variable", "JetBrains Mono", Menlo, Consola
 export function Stage({ h = 320, children, label }: { h?: number; children: ReactNode; label: string }) {
   return (
     <svg className="ll-stage" viewBox={`0 0 800 ${h}`} role="img" aria-label={label}>
+      <defs>
+        {/* isometric dot paper, and the soft shadow every raised piece casts on it */}
+        <pattern id="ll-dots" width="28" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="0" cy="0" r="1.1" fill="#d9c8b0" /><circle cx="14" cy="8" r="1.1" fill="#d9c8b0" />
+          <circle cx="28" cy="0" r="1.1" fill="#d9c8b0" /><circle cx="0" cy="16" r="1.1" fill="#d9c8b0" /><circle cx="28" cy="16" r="1.1" fill="#d9c8b0" />
+        </pattern>
+        <filter id="ll-soft" x="-20%" y="-20%" width="140%" height="160%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#7a5a32" floodOpacity="0.18" />
+        </filter>
+      </defs>
+      <rect className="ll-bg" x={0} y={0} width={800} height={h} fill="url(#ll-dots)" />
       {children}
     </svg>
   );
@@ -33,7 +44,30 @@ export function Txt({
   );
 }
 
-/** A rounded box centred on (x, y). */
+/** Mix a #rrggbb colour toward another: t = 0 keeps a, t = 1 gives b. */
+export function mix(a: string, b: string, t: number) {
+  const p = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * A raised tile, the look of the 3D labs flattened to a drawing: a light top face standing on a darker edge,
+ * with a soft shadow on the dot paper. (x, y) is the top-left corner; `on` lifts it and fills it with colour.
+ */
+export function Slab({ x, y, w, h, color, on = false, r = 10, depth = 7 }: { x: number; y: number; w: number; h: number; color: string; on?: boolean; r?: number; depth?: number }) {
+  const lift = on ? 2 : 0;
+  const face = on ? mix(color, '#ffffff', 0.62) : mix(color, '#fffaf2', 0.88);
+  const edge = mix(color, '#3a332a', on ? 0.05 : 0.0);
+  return (
+    <g transform={`translate(0 ${-lift})`} style={{ transition: 'transform .2s' }}>
+      <rect className="ll-solid" x={x} y={y + depth} width={w} height={h} rx={r} fill={mix(edge, '#fffaf2', on ? 0.1 : 0.45)} />
+      <rect className="ll-face" x={x} y={y} width={w} height={h} rx={r} fill={face} stroke={mix(color, '#fffaf2', on ? 0 : 0.3)} strokeWidth={on ? 2 : 1.5} style={{ transition: 'fill .25s' }} />
+      <rect className="ll-face" x={x + 3} y={y + 2} width={w - 6} height={Math.min(10, h / 3)} rx={Math.max(2, r - 3)} fill="#ffffff" opacity={0.45} />
+    </g>
+  );
+}
+
+/** A raised box centred on (x, y). */
 export function Box({
   x, y, w, h, label, sub, color = K.ink, on = false, dim = false, onClick, mono = false, size = 15, title,
 }: {
@@ -51,7 +85,7 @@ export function Box({
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
     >
       {title && <title>{title}</title>}
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={10} fill={on ? color + '33' : K.card} stroke={color} strokeWidth={on ? 3 : 2} style={{ transition: 'fill .25s, stroke-width .25s' }} />
+      <Slab x={-w / 2} y={-h / 2 - 3} w={w} h={h} color={color} on={on} />
       {label != null && <Txt x={0} y={sub != null ? -3 : size * 0.35} size={size} weight={600} mono={mono}>{label}</Txt>}
       {sub != null && <Txt x={0} y={size * 0.35 + 14} size={Math.round(size * 0.78)} color={K.dim} mono={mono}>{sub}</Txt>}
     </g>
@@ -76,7 +110,7 @@ export function Arrow({ x1, y1, x2, y2, color = K.dim, dash, w = 2.5, on = true 
 export function Packet({ x1, y1, x2, y2, run, color = K.task, ms = 700 }: { x1: number; y1: number; x2: number; y2: number; run: number; color?: string; ms?: number }) {
   if (!run) return null;
   return (
-    <circle key={run} r={7} fill={color}>
+    <circle key={run} r={7} fill={color} stroke="#fffaf2" strokeWidth={2.5} filter="url(#ll-soft)">
       <animate attributeName="cx" from={x1} to={x2} dur={`${ms}ms`} fill="freeze" />
       <animate attributeName="cy" from={y1} to={y2} dur={`${ms}ms`} fill="freeze" />
       <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur={`${ms}ms`} fill="freeze" />
@@ -90,8 +124,8 @@ export function Bit({ x, y, v, onClick, color = K.cpu, w = 56, h = 56, weight }:
     <g transform={`translate(${x} ${y})`} onClick={onClick} style={{ cursor: onClick ? 'pointer' : undefined }} role={onClick ? 'button' : undefined}
       aria-label={onClick ? `bit ${v}, click to flip` : undefined}>
       {weight != null && <Txt x={w / 2} y={-10} size={13} color={K.dim} mono>{weight}</Txt>}
-      <rect x={2} y={0} width={w - 4} height={h} rx={7} fill={v ? color + '44' : K.card} stroke={color} strokeWidth={2} style={{ transition: 'fill .2s' }} />
-      <Txt x={w / 2} y={h * 0.66} size={24} weight={700} mono>{v}</Txt>
+      <Slab x={3} y={v ? -2 : 0} w={w - 6} h={h - 6} color={color} on={!!v} r={8} depth={v ? 4 : 7} />
+      <Txt x={w / 2} y={h * 0.6 + (v ? -2 : 0)} size={24} weight={700} mono>{v}</Txt>
     </g>
   );
 }
