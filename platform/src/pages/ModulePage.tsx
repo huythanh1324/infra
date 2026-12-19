@@ -10,7 +10,6 @@ import { GA_GAMES } from '../games/gaGames';
 import { shuffle } from '../games/common';
 import { LABS } from '../labs';
 import { BookmarkButton } from '../components/learning/BookmarkButton';
-import { BookLessons } from '../components/learning/BookLessons';
 import { TopicCard } from '../components/learning/TopicCard';
 import { ReadingProgress, TableOfContents, type TocItem } from '../components/learning/TableOfContents';
 import { Callout } from '../components/common/Callout';
@@ -21,6 +20,8 @@ import { workspace } from '../workspace';
 
 // three.js is large, so the 3D lab loads only when a module page opens
 const LabPanel = lazy(() => import('../labs/LabPanel'));
+// the lesson player and its lab scenes load only on topics that have a lesson
+const LessonLab = lazy(() => import('../lessonlab/LessonLab').then((m) => ({ default: m.LessonLab })));
 import { lessonRead, progress, quizPassed, useProgress } from '../progress';
 
 const LEVEL_ORDER: LevelId[] = ['beginner', 'intermediate', 'advanced'];
@@ -100,9 +101,10 @@ export function ModulePage() {
   const toc = useMemo<TocItem[]>(
     () => [
       { id: 'key-ideas', label: 'Key ideas' },
-      ...(found?.module.lessons?.length ? [{ id: 'watch', label: 'Animated lessons' }] : []),
+      ...(found?.module.lessons?.length ? [{ id: 'watch', label: 'Watch and explore' }] : []),
       { id: 'check', label: 'Check yourself' },
-      ...(found && LABS[found.module.id] ? [{ id: 'lab', label: '3D lab' }] : []),
+      // with a lesson, the 3D lab lives inside "Watch and explore", after the teaching
+      ...(found && LABS[found.module.id] && !found.module.lessons?.length ? [{ id: 'lab', label: '3D lab' }] : []),
       { id: 'game', label: 'Game' },
       { id: 'related', label: 'Related topics' },
     ],
@@ -201,14 +203,30 @@ export function ModulePage() {
           </div>
         </section>
 
-        {module.lessons && <BookLessons key={module.id} lessons={module.lessons} />}
+        {module.lessons && module.lessons.length > 0 && (
+          <Suspense fallback={<section id="watch" className="article-section"><h2>Watch and explore</h2><div className="lab-loading">Loading the lesson…</div></section>}>
+          <LessonLab
+            key={module.id}
+            lessons={module.lessons}
+            build={LABS[module.id] && {
+              title: LABS[module.id].title,
+              intro: LABS[module.id].intro,
+              node: (
+                <Suspense fallback={<div className="lab-loading">Loading the 3D lab…</div>}>
+                  <LabPanel key={module.id} moduleId={module.id} spec={LABS[module.id]} color={track.color} />
+                </Suspense>
+              ),
+            }}
+          />
+          </Suspense>
+        )}
 
         <section id="check" className="article-section">
           <h2>Check yourself</h2>
           <Quiz key={module.id} questions={quiz} keys={quizKeys} quizKey={module.id} />
         </section>
 
-      {LABS[module.id] && (
+      {LABS[module.id] && !module.lessons?.length && (
         <section id="lab" className="card lab-card">
           <div className="game-head">
             <span className="badge">3D lab</span>
